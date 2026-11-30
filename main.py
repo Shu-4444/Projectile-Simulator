@@ -5,7 +5,7 @@ from math import cos, sin
 #variable
 g = 9.81
 MAX_SPEED = 1000
-
+dt = 0.001
 
 
 
@@ -33,39 +33,41 @@ def launch_angle():
             print("Please enter a proper numerical value")
             continue
 
-def main():
-    speed = launch_speed()
-    angle = launch_angle()
+def calculate(speed, angle, g):
+    every_x =[]
+    every_y = []
+    every_t = []
+
     horizontal_speed = speed * cos(math.radians(angle))
     vertical_speed = speed * sin(math.radians(angle))
     time_of_flight = 2 * vertical_speed / g
-    maximum_height = vertical_speed**2 / (2 * g)
-    range_of_flight = horizontal_speed  * time_of_flight
 
-    print(f"The time of flight is: {time_of_flight:.2f} seconds")
-    print(f"Maximum height reached is {maximum_height:.2f} meters")
-    print(f"Range is {range_of_flight:.2f} meters")
+
+    x = 0
+    y = 0
+    t = 0
+    while True:
+        new_t = t + dt
+        if new_t < time_of_flight:
+            x += horizontal_speed * dt
+            vertical_speed -= g * dt
+            y += vertical_speed*dt
+            t = new_t
+            every_x.append(x)
+            every_y.append(y)
+            every_t.append(t)
+        else:
+            break
+    return every_y,every_x,every_t
+
+
+def main():
+    speed = launch_speed()
+    angle = launch_angle()
+    every_y, every_x, every_t =calculate(speed,angle,g)
+    print(f"The time of flight is: {every_t[-1]:.2f} seconds")
+    print(f"Maximum height reached is {max(every_y):.2f} meters")
+    print(f"Range is {max(every_x):.2f} meters")
+
 
 main()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
