@@ -1,11 +1,18 @@
-import math
+import math  # noqa: I001
 from math import cos, sin
+import matplotlib
+matplotlib.use('QtAgg')
+import matplotlib.pyplot as plt  # noqa: I001
+from matplotlib import ticker
+import mplcursors
+
+plt.style.use(["dark_background", "fast"])
 
 
 #variable
 g = 9.81
 MAX_SPEED = 1000
-dt = 0.001
+dt = 0.01
 
 
 
@@ -34,9 +41,9 @@ def launch_angle():
             continue
 
 def calculate(speed, angle, g):
-    every_x =[]
-    every_y = []
-    every_t = []
+    every_x =[0.0]
+    every_y = [0.0]
+    every_t = [0.0]
 
     horizontal_speed = speed * cos(math.radians(angle))
     vertical_speed = speed * sin(math.radians(angle))
@@ -68,6 +75,19 @@ def main():
     print(f"The time of flight is: {every_t[-1]:.2f} seconds")
     print(f"Maximum height reached is {max(every_y):.2f} meters")
     print(f"Range is {max(every_x):.2f} meters")
-
+    fig, graph = plt.subplots()  # noqa: RUF059
+    graph.plot( every_x, every_y, linewidth = 1,)
+    graph.grid(True, linestyle = '-', alpha = 0.6, )
+    graph.set_xlim(left=0)
+    graph.set_ylim(bottom=0)
+    graph.set_xlabel("Distance(m)")
+    graph.set_ylabel("Height(m)")
+    graph.set_title("Height over distance graph")
+    max_x, max_y = max(every_x), max(every_y)
+    graph.xaxis.set_major_locator(ticker.MultipleLocator(1 if max_x <= 25 else round(max_x/15)))
+    graph.yaxis.set_major_locator(ticker.MultipleLocator(2 if max_y <=25 else round(max_y/15)))
+    mplcursors.cursor(hover =True)
+    plt.savefig('Projectile_path.png')    
+    plt.show()
 
 main()
