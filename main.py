@@ -10,7 +10,27 @@ plt.style.use(["dark_background", "fast"])
 
 
 #variable
-g = 9.81
+gravity_planets = {   #gravity is meters per second squared
+    'mercury' : 3.70,
+    'venus' : 8.87,
+    'earth' : 9.81,
+    'mars' : 3.71,
+    'jupiter' : 24.79, 
+    'saturn' : 10.44,
+    'uranus' : 8.87,
+    'neptune' : 11.15
+}
+gravity_moons = {
+    'io' : 1.80,
+    'moon' : 1.62,
+    'ganymede' : 1.43,
+    'titan' : 1.35,
+    'europa' : 1.31,
+    'callisto' : 1.24,
+    'triton' : 0.78,
+    'enceladus' : 0.11,
+    'phobos' : 0.0057
+}
 MAX_SPEED = 1000
 dt = 0.01
 
@@ -367,6 +387,49 @@ def plot(every_x, every_y,every_t, angle):
             return
 
 def main():
+    while True:
+        option = input("Which gravitational force do you want to use (planets or moons): ").strip().lower()
+        if option.isalpha() == False:
+            print("Please type a proper word.")
+            continue
+        if option != 'moons' and option != 'planets':
+            print("Please choose between moons or planets")
+            continue
+        if option == 'moons' or option == 'planets':
+            break
+    if option == 'planets':
+        print("These are the planets")
+        for k, v in gravity_planets.items():
+            print(f"Planet {k} = {v}m/s²")
+        while True:
+            planet = input("Choose your planet: ").strip().lower()
+            if planet.isalpha() == False:
+                print("Please type a proper word.")
+                continue
+            if planet not in gravity_planets:
+                print("Please choose a planet")
+                continue
+            if planet in gravity_planets:
+                break
+        print(f"You have chosen planet {planet}")
+        g = gravity_planets[planet]
+    if option == 'moons':
+        print("These are the moons")
+        for k, v in gravity_moons.items():
+            print(f"Moon {k} = {v}m/s²")
+        while True:
+            moon = input("Choose your moon: ").strip().lower()
+            if moon.isalpha() == False:
+                print("Please type a proper word")
+                continue
+            if moon not in gravity_moons:
+                print("Please choose a moon")
+                continue
+            if moon in gravity_moons:
+                break
+        print(f"You have chosen moon {moon}")
+        g = gravity_moons[moon]
+
     speed = launch_speed()
     every_x, every_y, every_t, angle = calculate(speed,g)
     if isinstance(angle,float):

@@ -6,6 +6,7 @@
  - ok its hard to tell what line is what so im considering of using some sort of highlight function which can help see which angles are better that the others
  - i also want users to add more than one angle if they want to compare the angles  
  - thinking of adding air resistance which affects drag using shape and weight and smoothness
+ - need to make calculations faster and capable of handling millions of calculations
 
 ## 30 Nov 2026
  - Stage 1 - 3 done and stage 4 partially done
@@ -24,7 +25,7 @@
  - better and cooler graphs
  
 ## 1 Dec 2026
- - Stage 4 finished
+ - Stage 4 and 5.1 finished
  - Added a somewhat type of menu 
  - In the menu people can choose 3 options which are full simulation, users choice of angles and a set of prefixed angles(might remove for other features)
  - Added another type of curve ( range over angle)
@@ -33,8 +34,11 @@
  - The dt at 0.01 s is providing some small inaccuracies with the output(need to find a way for that) (proof angle 60 and 30)
  - Best angle is still 45°(without air resistance)
  - Many bug fixes and quality of life improvement made
+ - Added planets
+ - Each planet has their own gravity which can affect the graph and range
  - Problem:
           - The 90° x-axis shows 1e-15 because of floating-point error.
           -  if user does a full 1 to 89 angle at speed 1, the range over angle graph is jagged. Due to dt is a coarse relative a 0.1m range
+          - The problem with phobos and low gravity moons is that they have 30 mil steps which is a lot and really slow. Need to find a way for that
 
 
