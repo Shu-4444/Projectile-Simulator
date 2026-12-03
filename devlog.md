@@ -7,9 +7,11 @@
  - i also want users to add more than one angle if they want to compare the angles  
  - thinking of adding air resistance which affects drag using shape and weight and smoothness
  - need to make calculations faster and capable of handling millions of calculations
+ - need to add multi angle world comparison , highlight function will help a lot with this
 
 ## 30 Nov 2026
  - Stage 1 - 3 done and stage 4 partially done
+ - ~ 5 hours
  - Basic math and fundamentals have been created for the program
  - Used functions and lists to make a more accurate range, time and height
  - Realized the way you return a function corresponds on how you use it
@@ -26,6 +28,7 @@
  
 ## 1 Dec 2026
  - Stage 4 and 5.1 finished
+ - ~ 4 hours
  - Added a somewhat type of menu 
  - In the menu people can choose 3 options which are full simulation, users choice of angles and a set of prefixed angles(might remove for other features)
  - Added another type of curve ( range over angle)
@@ -40,5 +43,23 @@
           - The 90° x-axis shows 1e-15 because of floating-point error.
           -  if user does a full 1 to 89 angle at speed 1, the range over angle graph is jagged. Due to dt is a coarse relative a 0.1m range
           - The problem with phobos and low gravity moons is that they have 30 mil steps which is a lot and really slow. Need to find a way for that
+
+## 2 Dec 2026
+ - Stage 5 finished 
+ - ~ 4 hours
+ - Added multiple worlds
+ - User can access these multiple worlds and compare their gravity
+ - User can choose between one world or multiple worlds
+ - One graph will compare the worlds gravity side by side(limited to only one angle but will increase later)
+ - Was going to use numbers but changed it to names as it is easier for the user
+
+## 3 Dec 2026
+ - Stage 6 finished
+ - ~3 hours 15 min
+ - Now there are launch heights, normally when people launch a thing they are not on flat terrains, hence now launch heights
+ - If the object is launched from a height it can also be aimed down with negative angles 
+ - Best angle from a 20m cliff is 35°.This is because now longer time also matters more as air time corresponds to longer travel but only with enough horizontal speed
+ - 
+
 
 

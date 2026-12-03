@@ -49,6 +49,20 @@ def launch_speed():
             print("Please enter a numerical value")
             continue
 
+def launch_height():
+    while True:
+        height = input("Please enter launch height: ").strip()
+        if height.isnumeric() == False:
+            print("Please enter a proper launch height")
+            continue
+        if int(height) < 0 or int(height) > 10000:
+            print("Please only input values above 0 to 10000 meters")
+            continue
+        if int(height) >= 0 and int(height) <= 10000:
+            break
+    height = int(height)
+    return height
+
 def calculate(speed,g):
     while True:
         option = input("Do you wish to use your own angle (type '1') or use multiple angles(type '2'): ").strip()
@@ -66,41 +80,62 @@ def calculate(speed,g):
             while True:
                 try:
                     angle = float(input("What is launch angle (in degrees): "))
-                    if angle < 0 or angle > 90:
-                        print("Please enter a proper angle (between 0 to 90 degrees)")
+                    if angle < -90 or angle > 90:
+                        print("Please enter a proper angle (between -90 to 90 degrees)")
                         continue
                     break
                 except ValueError:
                     print("Please enter a proper numerical value")
                     continue
+            while True:
+                option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                if option.isnumeric() == False:
+                    print("Please type a number")
+                    continue
+                if int(option)< 1 or int(option) > 2:
+                    print("Please choose a value between 1 and 2")
+                    continue
+                if int(option) >= 1 and int(option) <= 2:
+                    break
+            if option == '1':
+                height = launch_height()
+            if option == '2':
+                height = 0.0
+            while angle < 0:
+                if height == 0:
+                    print("You must choose a height as your angle is below 0")
+                    height = launch_height()
+                    continue
+                elif height > 0:
+                    break
             every_x =[0.0]
-            every_y = [0.0]
+            every_y = [height]
             every_t = [0.0]
 
             horizontal_speed = speed * cos(math.radians(angle))
             vertical_speed = speed * sin(math.radians(angle))
-            time_of_flight = 2 * vertical_speed / g
+            time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2 *g * height)) / g
 
             t = 0
-            x = 0
-            y = 0
             while True:
                 new_t = t + dt
                 if new_t < time_of_flight:
-                    x += horizontal_speed * dt
-                    vertical_speed -= g * dt
-                    y += vertical_speed*dt
+                    x = horizontal_speed * new_t
+                    y = height + (vertical_speed*new_t) - (0.5 * g * new_t**2)
                     t = new_t
                     every_x.append(x)
                     every_y.append(y)
                     every_t.append(t)
                 else:
                     break
+            every_x.append(horizontal_speed * time_of_flight)
+            every_y.append(0.0)
+            every_t.append(time_of_flight)
             return every_x,every_y,every_t, angle
 
         if option == '2':
             while True:
-                option = input("Do you wish to use your own angles (type '1') or prefixed angles (type '2') or a full simulation(angles 1 to 89) (type '3'): ").strip()
+                option = input("Do you wish to use your own angles (type '1') or prefixed angles (type '2') or a full simulation(angles 0 to 89) (type '3'): ").strip()
                 if option.isnumeric() == False:
                     print("Please enter a numerical value")
                     continue
@@ -120,8 +155,8 @@ def calculate(speed,g):
                         elif ang == 180 and not len(angle) >= 2:
                             print("Please input at least 2 angles to cancel")
                             continue
-                        if ang < 0 or ang > 90:
-                            print("Please enter a proper angle (between 0 to 90 degrees)")
+                        if ang < -90 or ang > 90:
+                            print("Please enter a proper angle (between -90 to 90 degrees)")
                             continue
                         angle.append(ang)
                     except ValueError:
@@ -129,6 +164,27 @@ def calculate(speed,g):
                         continue
                 angle = set(angle)
                 angle = sorted(angle)
+                while True:
+                    option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                    if option.isnumeric() == False:
+                        print("Please type a number")
+                        continue
+                    if int(option)< 1 or int(option) > 2:
+                        print("Please choose a value between 1 and 2")
+                        continue
+                    if int(option) >= 1 and int(option) <= 2:
+                        break
+                if option == '1':
+                    height = launch_height()
+                if option == '2':
+                    height = 0.0
+                while min(angle) < 0:
+                    if height == 0:
+                        print("You must choose a height as your angle is below 0")
+                        height = launch_height()
+                        continue
+                    elif height > 0:
+                        break
                 every_x ={}
                 every_y = {}
                 every_t = {}
@@ -136,33 +192,47 @@ def calculate(speed,g):
                 
                     horizontal_speed = speed * cos(math.radians(i))
                     vertical_speed = speed * sin(math.radians(i))
-                    time_of_flight = 2 * vertical_speed / g
+                    time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*g*height)) / g
 
 
                     x = [0.0]
-                    y = [0.0]
+                    y = [height]
                     t = [0.0]
                     pt = 0
-                    px = 0
-                    py = 0
                     while True:
                         new_t = pt + dt
                         if new_t < time_of_flight:
-                            px += horizontal_speed * dt
-                            vertical_speed -= g * dt
-                            py += vertical_speed*dt
+                            px = horizontal_speed * new_t
+                            py = height + vertical_speed*new_t - (0.5*g*new_t**2)
                             pt = new_t
                             x.append(px)
                             y.append(py)
                             t.append(pt)
                         else:
                             break
+                    x.append(horizontal_speed * time_of_flight)
+                    y.append(0.0)
+                    t.append(time_of_flight)
                     every_x[i] = x
                     every_y[i] = y
                     every_t[i] = t
                 return every_x,every_y,every_t, angle
 
             if option == '2':
+                while True:
+                    option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                    if option.isnumeric() == False:
+                        print("Please type a number")
+                        continue
+                    if int(option)< 1 or int(option) > 2:
+                        print("Please choose a value between 1 and 2")
+                        continue
+                    if int(option) >= 1 and int(option) <= 2:
+                        break
+                if option == '1':
+                    height = launch_height()
+                if option == '2':
+                    height = 0.0
                 every_x ={}
                 every_y = {}
                 every_t = {}
@@ -171,110 +241,249 @@ def calculate(speed,g):
                 
                     horizontal_speed = speed * cos(math.radians(i))
                     vertical_speed = speed * sin(math.radians(i))
-                    time_of_flight = 2 * vertical_speed / g
+                    time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*g*height)) / g
 
 
                     x = [0.0]
-                    y = [0.0]
+                    y = [height]
                     t = [0.0]
                     pt = 0
-                    px = 0
-                    py = 0
                     while True:
                         new_t = pt + dt
                         if new_t < time_of_flight:
-                            px += horizontal_speed * dt
-                            vertical_speed -= g * dt
-                            py += vertical_speed*dt
+                            px = horizontal_speed * new_t
+                            py = height + vertical_speed*new_t - (0.5*g*new_t**2)
                             pt = new_t
                             x.append(px)
                             y.append(py)
                             t.append(pt)
                         else:
                             break
+                    x.append(horizontal_speed * time_of_flight)
+                    y.append(0.0)
+                    t.append(time_of_flight)
                     every_x[i] = x
                     every_y[i] = y
                     every_t[i] = t
                 return every_x,every_y,every_t, angle
 
             if option == '3':
-                angle = []
-                i = 1
-                while i < 90:
-                    angle.append(i)
-                    i += 1
-                every_x = {}
-                every_y = {}
-                every_t = {}
-                for i in angle:
-            
-                    horizontal_speed = speed * cos(math.radians(i))
-                    vertical_speed = speed * sin(math.radians(i))
-                    time_of_flight = 2 * vertical_speed / g
-
-
-                    x = [0.0]
-                    y = [0.0]
-                    t = [0.0]
-                    pt = 0
-                    px = 0
-                    py = 0
+                while True:
+                    option = input("In your full simulation would you like to test angles 0 to 90 (type '1') or angles 0 to -90 (type '2') or a full simulation of -90 to 90 (type '3') \n(*** Warning - negative angles require a launch height ***):  ").strip()
+                    if option.isnumeric() == False:
+                        print('Please type a number')
+                        continue
+                    if int(option) < 1 or int(option) > 3:
+                        print("Please choose an option between 1 and 3")
+                        continue
+                    if int(option) >= 1 and int(option) <= 3:
+                        break
+                if option == '1':
+                    angle = []
+                    i = 0
+                    while i < 90:
+                        angle.append(i)
+                        i += 1
                     while True:
-                        new_t = pt + dt
-                        if new_t < time_of_flight:
-                            px += horizontal_speed * dt
-                            vertical_speed -= g * dt
-                            py += vertical_speed*dt
-                            pt = new_t
-                            x.append(px)
-                            y.append(py)
-                            t.append(pt)
+                        option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                        if option.isnumeric() == False:
+                            print("Please type a number")
+                            continue
+                        if int(option)< 1 or int(option) > 2:
+                            print("Please choose a value between 1 and 2")
+                            continue
+                        if int(option) >= 1 and int(option) <= 2:
+                            break
+                    if option == '1':
+                        height = launch_height()
+                    if option == '2':
+                        height = 0.0
+                    every_x = {}
+                    every_y = {}
+                    every_t = {}
+                    for i in angle:
+                
+                        horizontal_speed = speed * cos(math.radians(i))
+                        vertical_speed = speed * sin(math.radians(i))
+                        time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*g*height)) / g
+
+
+                        x = [0.0]
+                        y = [height]
+                        t = [0.0]
+                        pt = 0
+                        while True:
+                            new_t = pt + dt
+                            if new_t < time_of_flight:
+                                px = horizontal_speed * new_t
+                                py = height + vertical_speed*new_t - (0.5*g*new_t**2)
+                                pt = new_t
+                                x.append(px)
+                                y.append(py)
+                                t.append(pt)
+                            else:
+                                break
+                        x.append(horizontal_speed * time_of_flight)
+                        y.append(0.0)
+                        t.append(time_of_flight)
+                        every_x[i] = x
+                        every_y[i] = y
+                        every_t[i] = t
+                    return every_x,every_y,every_t, angle
+
+                if option == '2':
+                    angle = []
+                    i = 0
+                    while -90 < i:
+                        angle.append(i)
+                        i -= 1
+                    while True:
+                        height = launch_height()
+                        if height <= 0:
+                            print("For negative values, there must be height. Hence please enter a height ")
+                            continue
                         else:
                             break
-                    every_x[i] = x
-                    every_y[i] = y
-                    every_t[i] = t
-                return every_x,every_y,every_t, angle
+                    every_x = {}
+                    every_y = {}
+                    every_t = {}
+                    for i in angle:
+                
+                        horizontal_speed = speed * cos(math.radians(i))
+                        vertical_speed = speed * sin(math.radians(i))
+                        time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*g*height)) / g
+
+
+                        x = [0.0]
+                        y = [height]
+                        t = [0.0]
+                        pt = 0
+                        while True:
+                            new_t = pt + dt
+                            if new_t < time_of_flight:
+                                px = horizontal_speed * new_t
+                                py = height + vertical_speed*new_t - (0.5*g*new_t**2)
+                                pt = new_t
+                                x.append(px)
+                                y.append(py)
+                                t.append(pt)
+                            else:
+                                break
+                        x.append(horizontal_speed * time_of_flight)
+                        y.append(0.0)
+                        t.append(time_of_flight)
+                        every_x[i] = x
+                        every_y[i] = y
+                        every_t[i] = t
+                    return every_x,every_y,every_t, angle
+
+                if option == '3':
+                    angle = []
+                    i = -90
+                    while i < 90:
+                        angle.append(i)
+                        i += 1
+                    while True:
+                        height = launch_height()
+                        if height <= 0:
+                            print("For negative values, there must be height. Hence please enter a height")
+                            continue
+                        else:
+                            break
+                    every_x = {}
+                    every_y = {}
+                    every_t = {}
+                    for i in angle:
+                
+                        horizontal_speed = speed * cos(math.radians(i))
+                        vertical_speed = speed * sin(math.radians(i))
+                        time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*g*height)) / g
+
+
+                        x = [0.0]
+                        y = [height]
+                        t = [0.0]
+                        pt = 0
+                        while True:
+                            new_t = pt + dt
+                            if new_t < time_of_flight:
+                                px = horizontal_speed * new_t
+                                py = height + vertical_speed*new_t - (0.5*g*new_t**2)
+                                pt = new_t
+                                x.append(px)
+                                y.append(py)
+                                t.append(pt)
+                            else:
+                                break
+                        x.append(horizontal_speed * time_of_flight)
+                        y.append(0.0)
+                        t.append(time_of_flight)
+                        every_x[i] = x
+                        every_y[i] = y
+                        every_t[i] = t
+                    return every_x,every_y,every_t, angle
 
     if isinstance(g,dict):
         space_every_x = {}
         space_every_y = {}
         space_every_t = {}
+
         if option == '1':
             while True:
                 try:
                     angle = float(input("What is launch angle (in degrees): "))
-                    if angle < 0 or angle > 90:
-                        print("Please enter a proper angle (between 0 to 90 degrees)")
+                    if angle < -90 or angle > 90:
+                        print("Please enter a proper angle (between -90 to 90 degrees)")
                         continue
                     break
                 except ValueError:
                     print("Please enter a proper numerical value")
                     continue
+            while True:
+                option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                if option.isnumeric() == False:
+                    print("Please type a number")
+                    continue
+                if int(option)< 1 or int(option) > 2:
+                    print("Please choose a value between 1 and 2")
+                    continue
+                if int(option) >= 1 and int(option) <= 2:
+                    break
+            if option == '1':
+                height = launch_height()
+            if option == '2':
+                height = 0.0
+            while angle < 0:
+                if height == 0:
+                    print("You must choose a height as your angle is below 0")
+                    height = launch_height()
+                    continue
+                elif height > 0:
+                    break
             for k,v in g.items():
                 every_x =[0.0]
-                every_y = [0.0]
+                every_y = [height]
                 every_t = [0.0]
 
                 horizontal_speed = speed * cos(math.radians(angle))
                 vertical_speed = speed * sin(math.radians(angle))
-                time_of_flight = 2 * vertical_speed / v
+                time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2 *v * height)) / v
 
                 t = 0
-                x = 0
-                y = 0
                 while True:
                     new_t = t + dt
                     if new_t < time_of_flight:
-                        x += horizontal_speed * dt
-                        vertical_speed -= v * dt
-                        y += vertical_speed*dt
+                        x = horizontal_speed * new_t
+                        y = height + (vertical_speed*new_t) - (0.5 * v * new_t**2)
                         t = new_t
                         every_x.append(x)
                         every_y.append(y)
                         every_t.append(t)
                     else:
                         break
+                every_x.append(horizontal_speed * time_of_flight)
+                every_y.append(0.0)
+                every_t.append(time_of_flight)
                 space_every_x[k] = every_x
                 space_every_y[k] = every_y
                 space_every_t[k] = every_t
@@ -282,7 +491,7 @@ def calculate(speed,g):
 
         if option == '2':
             while True:
-                option = input("Do you wish to use your own angles(standard for all planets and/or moons) (type '1') or different for different planets and/or moons (type '2')\nor prefixed angles (type '3') or a full simulation(angles 1 to 89) (type '4'): ").strip()
+                option = input("Do you wish to use your own angles(standard for all planets and/or moons) (type '1') or different for different planets and/or moons (type '2')\nor prefixed angles (type '3') or a full simulation(angles 0 to 89) (type '4'): ").strip()
                 if option.isnumeric() == False:
                     print("Please enter a numerical value")
                     continue
@@ -294,7 +503,7 @@ def calculate(speed,g):
 
             if option == '1':
                 space_every_x = {}
-                space_every_t = {}
+                space_every_y = {}
                 space_every_t = {}
                 angle = []
                 while True:            
@@ -305,13 +514,34 @@ def calculate(speed,g):
                         elif ang == 180 and not len(angle) >= 2:
                             print("Please input at least 2 angles to cancel")
                             continue
-                        if ang < 0 or ang > 90:
-                            print("Please enter a proper angle (between 0 to 90 degrees)")
+                        if ang < -90 or ang > 90:
+                            print("Please enter a proper angle (between -90 to 90 degrees)")
                             continue
                         angle.append(ang)
                     except ValueError:
                         print("Please enter a proper numerical value")
                         continue
+                while True:
+                    option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                    if option.isnumeric() == False:
+                        print("Please type a number")
+                        continue
+                    if int(option)< 1 or int(option) > 2:
+                        print("Please choose a value between 1 and 2")
+                        continue
+                    if int(option) >= 1 and int(option) <= 2:
+                        break
+                if option == '1':
+                    height = launch_height()
+                if option == '2':
+                    height = 0.0
+                while min(angle) < 0:
+                    if height == 0:
+                        print("You must choose a height as your angle is below 0")
+                        height = launch_height()
+                        continue
+                    elif height > 0:
+                        break
                 for k,v in g.items():
                     angle = set(angle)
                     angle = sorted(angle)
@@ -322,27 +552,27 @@ def calculate(speed,g):
                     
                         horizontal_speed = speed * cos(math.radians(i))
                         vertical_speed = speed * sin(math.radians(i))
-                        time_of_flight = 2 * vertical_speed / v
+                        time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*v*height)) / v
 
 
                         x = [0.0]
-                        y = [0.0]
+                        y = [height]
                         t = [0.0]
                         pt = 0
-                        px = 0
-                        py = 0
                         while True:
                             new_t = pt + dt
                             if new_t < time_of_flight:
-                                px += horizontal_speed * dt
-                                vertical_speed -= v * dt
-                                py += vertical_speed*dt
+                                px = horizontal_speed * new_t
+                                py = height + vertical_speed*new_t - (0.5*v*new_t**2)
                                 pt = new_t
                                 x.append(px)
                                 y.append(py)
                                 t.append(pt)
                             else:
                                 break
+                        x.append(horizontal_speed * time_of_flight)
+                        y.append(0.0)
+                        t.append(time_of_flight)
                         every_x[i] = x
                         every_y[i] = y
                         every_t[i] = t
@@ -353,8 +583,22 @@ def calculate(speed,g):
 
             if option == '2':
                 space_every_x = {}
+                space_every_y = {}
                 space_every_t = {}
-                space_every_t = {}
+                while True:
+                    option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                    if option.isnumeric() == False:
+                        print("Please type a number")
+                        continue
+                    if int(option)< 1 or int(option) > 2:
+                        print("Please choose a value between 1 and 2")
+                        continue
+                    if int(option) >= 1 and int(option) <= 2:
+                        break
+                if option == '1':
+                    height = launch_height()
+                if option == '2':
+                    height = 0.0
                 for k,v in g.items():
                     angle = []
                     while True:            
@@ -365,13 +609,20 @@ def calculate(speed,g):
                             elif ang == 180 and not len(angle) >= 2:
                                 print("Please input at least 2 angles to cancel")
                                 continue
-                            if ang < 0 or ang > 90:
-                                print("Please enter a proper angle (between 0 to 90 degrees)")
+                            if ang < -90 or ang > 90:
+                                print("Please enter a proper angle (between -90 to 90 degrees)")
                                 continue
                             angle.append(ang)
                         except ValueError:
                             print("Please enter a proper numerical value")
                             continue
+                    while min(angle) < 0:
+                        if height == 0:
+                            print("You must choose a height as your angle is below 0")
+                            height = launch_height()
+                            continue
+                        elif height > 0:
+                            break
                     angle = set(angle)
                     angle = sorted(angle)
                     every_x ={}
@@ -381,27 +632,27 @@ def calculate(speed,g):
                     
                         horizontal_speed = speed * cos(math.radians(i))
                         vertical_speed = speed * sin(math.radians(i))
-                        time_of_flight = 2 * vertical_speed / v
+                        time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*v*height)) / v
 
 
                         x = [0.0]
-                        y = [0.0]
+                        y = [height]
                         t = [0.0]
                         pt = 0
-                        px = 0
-                        py = 0
                         while True:
                             new_t = pt + dt
                             if new_t < time_of_flight:
-                                px += horizontal_speed * dt
-                                vertical_speed -= v * dt
-                                py += vertical_speed*dt
+                                px = horizontal_speed * new_t
+                                py = height + vertical_speed*new_t - (0.5*v*new_t**2)
                                 pt = new_t
                                 x.append(px)
                                 y.append(py)
                                 t.append(pt)
                             else:
                                 break
+                        x.append(horizontal_speed * time_of_flight)
+                        y.append(0.0)
+                        t.append(time_of_flight)
                         every_x[i] = x
                         every_y[i] = y
                         every_t[i] = t
@@ -414,6 +665,20 @@ def calculate(speed,g):
                 space_every_x = {}
                 space_every_y = {}
                 space_every_t = {}
+                while True:
+                    option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                    if option.isnumeric() == False:
+                        print("Please type a number")
+                        continue
+                    if int(option)< 1 or int(option) > 2:
+                        print("Please choose a value between 1 and 2")
+                        continue
+                    if int(option) >= 1 and int(option) <= 2:
+                        break
+                if option == '1':
+                    height = launch_height()
+                if option == '2':
+                    height = 0.0
                 for k,v in g.items():
                     every_x ={}
                     every_y = {}
@@ -423,27 +688,27 @@ def calculate(speed,g):
                     
                         horizontal_speed = speed * cos(math.radians(i))
                         vertical_speed = speed * sin(math.radians(i))
-                        time_of_flight = 2 * vertical_speed / v
+                        time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*v*height)) / v
 
 
                         x = [0.0]
-                        y = [0.0]
+                        y = [height]
                         t = [0.0]
                         pt = 0
-                        px = 0
-                        py = 0
                         while True:
                             new_t = pt + dt
                             if new_t < time_of_flight:
-                                px += horizontal_speed * dt
-                                vertical_speed -= v * dt
-                                py += vertical_speed*dt
+                                px = horizontal_speed * new_t
+                                py = height + vertical_speed*new_t - (0.5*v*new_t**2)
                                 pt = new_t
                                 x.append(px)
                                 y.append(py)
                                 t.append(pt)
                             else:
                                 break
+                        x.append(horizontal_speed * time_of_flight)
+                        y.append(0.0)
+                        t.append(time_of_flight)
                         every_x[i] = x
                         every_y[i] = y
                         every_t[i] = t
@@ -453,50 +718,176 @@ def calculate(speed,g):
                 return space_every_x,space_every_y,space_every_t, angle
 
             if option == '4':
+                while True:
+                    option = input("In your full simulation would you like to test angles 0 to 90 (type '1') or angles 0 to -90 (type '2') or a full simulation of -90 to 90 (type '3') \n(*** Warning - negative angles require a launch height ***):  ").strip()
+                    if option.isnumeric() == False:
+                        print('Please type a number')
+                        continue
+                    if int(option) < 1 or int(option) > 3:
+                        print("Please choose an option between 1 and 3")
+                        continue
+                    if int(option) >= 1 and int(option) <= 3:
+                        break
                 space_every_x = {}
                 space_every_y = {}
                 space_every_t = {}
-                for k,v in g.items():
-                    angle = []
-                    i = 1
-                    while i < 90:
-                        angle.append(i)
-                        i += 1
-                    every_x = {}
-                    every_y = {}
-                    every_t = {}
-                    for i in angle:
-                
-                        horizontal_speed = speed * cos(math.radians(i))
-                        vertical_speed = speed * sin(math.radians(i))
-                        time_of_flight = 2 * vertical_speed / v
+
+                if option == '1':
+                    while True:
+                        option = input("Would you like to launch from a height (type '1') or from the ground(height = 0)(type '2'): ").strip()
+                        if option.isnumeric() == False:
+                            print("Please type a number")
+                            continue
+                        if int(option)< 1 or int(option) > 2:
+                            print("Please choose a value between 1 and 2")
+                            continue
+                        if int(option) >= 1 and int(option) <= 2:
+                            break
+                    if option == '1':
+                        height = launch_height()
+                    if option == '2':
+                        height = 0.0
+                    for k,v in g.items():
+                        angle = []
+                        i = 0
+                        while i < 90:
+                            angle.append(i)
+                            i += 1
+                        every_x = {}
+                        every_y = {}
+                        every_t = {}
+                        for i in angle:
+                    
+                            horizontal_speed = speed * cos(math.radians(i))
+                            vertical_speed = speed * sin(math.radians(i))
+                            time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*v*height)) / v
 
 
-                        x = [0.0]
-                        y = [0.0]
-                        t = [0.0]
-                        pt = 0
-                        px = 0
-                        py = 0
-                        while True:
-                            new_t = pt + dt
-                            if new_t < time_of_flight:
-                                px += horizontal_speed * dt
-                                vertical_speed -= v * dt
-                                py += vertical_speed*dt
-                                pt = new_t
-                                x.append(px)
-                                y.append(py)
-                                t.append(pt)
-                            else:
-                                break
-                        every_x[i] = x
-                        every_y[i] = y
-                        every_t[i] = t
-                    space_every_x[k] = every_x
-                    space_every_y[k] = every_y
-                    space_every_t[k] = every_t
-                return space_every_x,space_every_y,space_every_t, angle
+                            x = [0.0]
+                            y = [height]
+                            t = [0.0]
+                            pt = 0
+                            while True:
+                                new_t = pt + dt
+                                if new_t < time_of_flight:
+                                    px = horizontal_speed * new_t
+                                    py = height + vertical_speed*new_t - (0.5*v*new_t**2)
+                                    pt = new_t
+                                    x.append(px)
+                                    y.append(py)
+                                    t.append(pt)
+                                else:
+                                    break
+                            x.append(horizontal_speed * time_of_flight)
+                            y.append(0.0)
+                            t.append(time_of_flight)
+                            every_x[i] = x
+                            every_y[i] = y
+                            every_t[i] = t
+                        space_every_x[k] = every_x
+                        space_every_y[k] = every_y
+                        space_every_t[k] = every_t
+                    return space_every_x,space_every_y,space_every_t, angle
+
+                if option == '2':
+                    while True:
+                        height = launch_height()
+                        if height <= 0:
+                            print("For negative values, there must be height. Hence please enter a height")
+                            continue
+                        else:
+                            break
+                    for k,v in g.items():
+                        angle = []
+                        i = 0
+                        while -90 < i:
+                            angle.append(i)
+                            i -= 1
+                        every_x = {}
+                        every_y = {}
+                        every_t = {}
+                        for i in angle:
+                    
+                            horizontal_speed = speed * cos(math.radians(i))
+                            vertical_speed = speed * sin(math.radians(i))
+                            time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*v*height)) / v
+
+
+                            x = [0.0]
+                            y = [height]
+                            t = [0.0]
+                            pt = 0
+                            while True:
+                                new_t = pt + dt
+                                if new_t < time_of_flight:
+                                    px = horizontal_speed * new_t
+                                    py = height + vertical_speed*new_t - (0.5*v*new_t**2)
+                                    pt = new_t
+                                    x.append(px)
+                                    y.append(py)
+                                    t.append(pt)
+                                else:
+                                    break
+                            x.append(horizontal_speed * time_of_flight)
+                            y.append(0.0)
+                            t.append(time_of_flight)
+                            every_x[i] = x
+                            every_y[i] = y
+                            every_t[i] = t
+                        space_every_x[k] = every_x
+                        space_every_y[k] = every_y
+                        space_every_t[k] = every_t
+                    return space_every_x,space_every_y,space_every_t, angle
+
+                if option == '3':
+                    while True:
+                        height = launch_height()
+                        if height <= 0:
+                            print("For negative values, there must be height. Hence please enter a height")
+                            continue
+                        else:
+                            break
+                    for k,v in g.items():
+                        angle = []
+                        i = -90
+                        while i < 90:
+                            angle.append(i)
+                            i += 1
+                        every_x = {}
+                        every_y = {}
+                        every_t = {}
+                        for i in angle:
+                    
+                            horizontal_speed = speed * cos(math.radians(i))
+                            vertical_speed = speed * sin(math.radians(i))
+                            time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2*v*height)) / v
+
+
+                            x = [0.0]
+                            y = [height]
+                            t = [0.0]
+                            pt = 0
+                            while True:
+                                new_t = pt + dt
+                                if new_t < time_of_flight:
+                                    px = horizontal_speed * new_t
+                                    py = height + vertical_speed*new_t - (0.5*v*new_t**2)
+                                    pt = new_t
+                                    x.append(px)
+                                    y.append(py)
+                                    t.append(pt)
+                                else:
+                                    break
+                            x.append(horizontal_speed * time_of_flight)
+                            y.append(0.0)
+                            t.append(time_of_flight)
+                            every_x[i] = x
+                            every_y[i] = y
+                            every_t[i] = t
+                        space_every_x[k] = every_x
+                        space_every_y[k] = every_y
+                        space_every_t[k] = every_t
+                    return space_every_x,space_every_y,space_every_t, angle
 
 def plot_one_world(every_x, every_y,every_t, angle, g):
     while True:
@@ -920,12 +1311,10 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                     return
 
                 if isinstance(angle, list) and len(angle) > 10:
-                    print("Currently only for one angle choice")
-                    return
+                    print("In development.")
 
                 elif isinstance(angle,list):
-                    print("Currently only for one angle choice")
-                    return
+                    print("In development")
 
                 if isinstance(angle, float):
                     print("This graph only works for more than one angle")
