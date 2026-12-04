@@ -61,5 +61,11 @@
  - Best angle from a 20m cliff is 35°.This is because now longer time also matters more as air time corresponds to longer travel but only with enough horizontal speed
  - 
 
-
+## 4 Dec
+ - Stage 7 partially done
+ - ~ 3H and 30 min
+ - Started refracting 
+ - This will remove redundant loops and make my code more readable and efficient
+ - Bug fixes and debugging will also be much more easier
+ - I can add better elements easier without recoding the entire thing
 

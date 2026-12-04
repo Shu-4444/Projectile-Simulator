@@ -7,6 +7,7 @@
         "nbins",
         "numpy",
         "pyqt",
+        "rannge",
         "xlabel",
         "xlim",
         "ylabel",
