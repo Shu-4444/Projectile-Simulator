@@ -61,11 +61,23 @@
  - Best angle from a 20m cliff is 35°.This is because now longer time also matters more as air time corresponds to longer travel but only with enough horizontal speed
  - 
 
-## 4 Dec
+## 4 Dec 2026
  - Stage 7 partially done
  - ~ 3H and 30 min
- - Started refracting 
+ - Started refracting in a github branch so my main will not be affected
  - This will remove redundant loops and make my code more readable and efficient
  - Bug fixes and debugging will also be much more easier
  - I can add better elements easier without recoding the entire thing
+ - Wrote a few functions which i can use as these appear multiple times hence making it easier for debugging
+ - Also wrote a test so i can see if my code bugs out anywhere
+ - File decreased approx 500 lines
+
+## 5 Dec 2026
+ - Stage 7 Refactoring Done
+ - ~ 2H 15 min
+ - Finished refactoring
+ - Decreased calculate lines by 100 plus lines
+ - Total lines down by about 800
+ - Much easier to read and make new edits
+ - New functions added and its much easier to use
 

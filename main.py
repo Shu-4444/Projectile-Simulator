@@ -63,10 +63,26 @@ def launch_height():
     height = int(height)
     return height
 
+def ask_height(angle):
+    height_choice = ask_option("Height (1) or Ground (2) (Height is 0)",2,1)
+    if height_choice == 1:
+        height = launch_height()
+    if height_choice == 2:
+        height = 0.0
+    ang = min(angle) if isinstance(angle, list) else angle
+    while ang < 0:
+        if height == 0:
+            print("You must choose a height as your angle is below 0")
+            height = launch_height()
+            continue
+        elif height > 0:
+            break
+    return height
+
 def ask_option(prompt, max_number, min_number):
     while True:
         try:
-            choice = float(input(prompt).strip())
+            choice = int(input(prompt).strip())
             if min_number <= choice <= max_number:
                 return choice
             else:
@@ -77,27 +93,26 @@ def ask_option(prompt, max_number, min_number):
             continue
 
 def menu_option(g):
-    option = math.floor(ask_option("One angle (1) or multiple angle(2): ", 2, 1))
+    option = ask_option("One angle (1) or multiple angle(2): ", 2, 1)
     if option == 1:
-        angle = ask_option("Please input your launch angle between -90° and 90°: ", 90, -90)
-        height_choice = math.floor(ask_option("Height (1) or Ground (2) (Height is one)",2,1))
-        if height_choice == 1:
-            height = launch_height()
-        if height_choice == 2:
-            height = 0.0
-        while angle < 0:
-            if height == 0:
-                print("You must choose a height as your angle is below 0")
-                height = launch_height()
+        while True:
+            try:
+                angle = float(input("Please enter your launch angle: "))
+                if angle < -90 or angle > 90:
+                    print("Please enter an angle between -90° and 90°")
+                    continue
+                else:
+                    break
+            except ValueError:
+                print("Please enter a proper value")
                 continue
-            elif height > 0:
-                break
+        height = ask_height(angle)
         in_option = 0
         angles = []
         return angle, height, option, in_option, angles
     if option == 2:
         while True:
-            in_option = math.floor(ask_option("Own angles (1), Own angles but differ per world (2), Prefixed angles (3), Full Simulation (4): ",4,1))
+            in_option = ask_option("Own angles (1), Own angles but differ per world (2), Prefixed angles (3), Full Simulation (4): ",4,1)
             if in_option == 2 and isinstance(g, float):
                 print("This is only for multi world")
                 continue
@@ -120,18 +135,7 @@ def menu_option(g):
                 except ValueError:
                     print("Please enter a proper numerical value")
                     continue
-            height_choice = math.floor(ask_option("Height (1) or Ground (2) (Height is 0): ",2,1))
-            if height_choice == 1:
-                height = launch_height()
-            if height_choice == 2:
-                height = 0.0
-            while min(angle) < 0:
-                if height == 0:
-                    print("You must choose a height as your angle is below 0")
-                    height = launch_height()
-                    continue
-                elif height > 0:
-                    break
+            height = ask_height(angle)
             angle = set(angle)
             angle = sorted(angle)
             angles = []
@@ -171,52 +175,20 @@ def menu_option(g):
                 angles.append(angle)
                 print(f"{k} has angles {angle}")
         if in_option == 3:
-            height_choice = math.floor(ask_option("Height (1) or Ground (2) (Height is 0): ",2,1))
-            if height_choice == 1:
-                height = launch_height()
-            if height_choice == 2:
-                height = 0.0
             angle = [15, 30, 45, 60, 75]
+            height = ask_height(angle)
             angles = []
         if in_option == 4:
-                choice = math.floor(ask_option("Positive Simulation (1), Negative Simulation (2), Full Simulation (3): ",3,1))
+                choice = ask_option("Positive Simulation (1), Negative Simulation (2), Full Simulation (3): ",3,1)
                 if choice == 1:
-                    height_choice = math.floor(ask_option("Height (1) or Ground (2) (Height is 0): ",2,1))
-                    if height_choice == 1:
-                        height = launch_height()
-                    if height_choice == 2:
-                        height = 0.0
-                    angle = []
-                    i = 0
-                    while i < 90:
-                        angle.append(i)
-                        i += 1
+                    angle = list(range(90))
+                    height = ask_height(angle)
                 if choice == 2:
-                    while True:
-                        height = launch_height()
-                        if height <= 0:
-                            print("For negative values, there must be height. Hence please enter a height")
-                            continue
-                        else:
-                            break
-                    angle = []
-                    i = 0
-                    while -90 < i:
-                        angle.append(i)
-                        i -= 1
+                    angle = list(range(0,-90,-1))
+                    height = ask_height(angle)
                 if choice == 3:
-                    while True:
-                        height = launch_height()
-                        if height <= 0:
-                            print("For negative values, there must be height. Hence please enter a height")
-                            continue
-                        else:
-                            break
-                    angle = []
-                    i = -90
-                    while i < 90:
-                        angle.append(i)
-                        i += 1
+                    angle = list(range(-90,90))
+                    height = ask_height(angle)
                 angles = []
         return angle, height, option, in_option, angles
 
@@ -243,216 +215,80 @@ def simulate(speed,angle,g,height):
     t.append(time_of_flight)
     return x, y, t
 
-def calculate(speed,g):
-    angle, height, option, in_option, angles = menu_option(g)
-    if isinstance(g, float):
+def calculate(speed,g,angle, height, option, in_option, angles):
+    space_every_x, space_every_y, space_every_t = {}, {}, {}
+    
+    if isinstance(g,float):
         if option == 1:
-            x, y, t = simulate(speed,angle,g,height)
-            every_x = x
-            every_y = y
-            every_t = t
-            return every_x,every_y,every_t, angle
-
-        if option == 2:
-
-            if in_option == 1:
-                every_x ={}
-                every_y = {}
-                every_t = {}
-                for i in angle:
-                    x, y, t = simulate(speed,i,g,height)
-                    every_x[i] = x
-                    every_y[i] = y
-                    every_t[i] = t
-                return every_x,every_y,every_t, angle
-
-            if in_option == 3:
-                every_x ={}
-                every_y = {}
-                every_t = {}
-                for i in angle:
-                    x, y, t = simulate(speed,i,g,height)
-                    every_x[i] = x
-                    every_y[i] = y
-                    every_t[i] = t
-                return every_x,every_y,every_t, angle
-
-            if in_option == 4:
-                if min(angle)>= 0 and len(angle) <= 91:  # noqa: SIM114
-                    every_x = {}
-                    every_y = {}
-                    every_t = {}
-                    for i in angle:
-                
-                        x, y, t = simulate(speed,i,g,height)
-                        every_x[i] = x
-                        every_y[i] = y
-                        every_t[i] = t
-                    return every_x,every_y,every_t, angle
-
-                elif min(angle) < 0 and len(angle) <= 91:  # noqa: SIM114
-                    every_x = {}
-                    every_y = {}
-                    every_t = {}
-                    for i in angle:
-                
-                        x, y, t = simulate(speed,i,g,height)
-                        every_x[i] = x
-                        every_y[i] = y
-                        every_t[i] = t
-                    return every_x,every_y,every_t, angle
-
-                elif len(angle) > 100:
-                    every_x = {}
-                    every_y = {}
-                    every_t = {}
-                    for i in angle:
-                
-                        x, y, t = simulate(speed,i,g,height)
-                        every_x[i] = x
-                        every_y[i] = y
-                        every_t[i] = t
-                    return every_x,every_y,every_t, angle
+            every_x, every_y, every_t = simulate(speed,angle,g,height)
+        else:
+            every_x, every_y, every_t = {}, {} , {}
+            for i in angle:
+                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height)
+        return every_x,every_y,every_t, angle
 
     if isinstance(g,dict):
-        space_every_x = {}
-        space_every_y = {}
-        space_every_t = {}
-
         if option == 1:
             for k,v in g.items():
-                x, y, t = simulate(speed,angle,v,height)
-                space_every_x[k] = x
-                space_every_y[k] = y
-                space_every_t[k] = t
-            return space_every_x, space_every_y, space_every_t, angle
-
-        if option == 2:
-
-            if in_option == 1:
-                space_every_x = {}
-                space_every_y = {}
-                space_every_t = {}
-                for k,v in g.items():
-                    every_x ={}
-                    every_y = {}
-                    every_t = {}
-                    for i in angle:
-                        x,y,t = simulate(speed,i,v,height)
-                        every_x[i] = x
-                        every_y[i] = y
-                        every_t[i] = t
-                    space_every_x[k] = every_x
-                    space_every_y[k] = every_y
-                    space_every_t[k] = every_t
-                return space_every_x,space_every_y,space_every_t, angle
-
+                space_every_x[k], space_every_y[k], space_every_t[k] = simulate(speed,angle,v,height)
+        else:
             if in_option == 2:
-                space_every_x = {}
-                space_every_y = {}
-                space_every_t = {}
                 for (k,v), angle in zip(g.items(), angles):
-                    every_x ={}
-                    every_y = {}
-                    every_t = {}
+                    every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        x,y,t = simulate(speed,i,v,height)
-                        every_x[i] = x
-                        every_y[i] = y
-                        every_t[i] = t
-                    space_every_x[k] = every_x
-                    space_every_y[k] = every_y
-                    space_every_t[k] = every_t
-                return space_every_x,space_every_y,space_every_t, angle
-
-            if in_option == 3:
-                space_every_x = {}
-                space_every_y = {}
-                space_every_t = {}
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height)
+                    space_every_x[k], space_every_y[k], space_every_t[k] = every_x, every_y, every_t
+            else:
                 for k,v in g.items():
-                    every_x ={}
-                    every_y = {}
-                    every_t = {}
+                    every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        x,y,t = simulate(speed,i,v,height)
-                        every_x[i] = x
-                        every_y[i] = y
-                        every_t[i] = t
-                    space_every_x[k] = every_x
-                    space_every_y[k] = every_y
-                    space_every_t[k] = every_t
-                return space_every_x,space_every_y,space_every_t, angle
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height)
+                    space_every_x[k], space_every_y[k], space_every_t[k] = every_x, every_y, every_t
+        return space_every_x, space_every_y, space_every_t, angle
 
-            if in_option == 4:
-                space_every_x = {}
-                space_every_y = {}
-                space_every_t = {}
+def graphing_height(graph,k):
+    graph.grid(True, linestyle = '-', alpha = 0.6, )
+    graph.set_xlim(left=0)
+    graph.set_ylim(bottom=0)
+    graph.set_xlabel("Distance (m)")
+    graph.set_ylabel("Height (m)")
+    if k:
+        graph.set_title(f"Height over distance graph for {k}")
+    else:
+        graph.set_title("Height over distance graph")
+    graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
+    graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
+    mplcursors.cursor(hover =True)
 
-                if min(angle) >= 0 and len(angle) < 91:
-                    for k,v in g.items():
-                        every_x = {}
-                        every_y = {}
-                        every_t = {}
-                        for i in angle:
-                            x,y,t = simulate(speed,i,v,height)
-                            every_x[i] = x
-                            every_y[i] = y
-                            every_t[i] = t
-                        space_every_x[k] = every_x
-                        space_every_y[k] = every_y
-                        space_every_t[k] = every_t
-                    return space_every_x,space_every_y,space_every_t, angle
+def graphing_range(graph,k):
+    graph.grid(True, linestyle = '-', alpha = 0.6, )
+    graph.set_ylim(bottom=0)
+    graph.set_xlabel("Angle (°)")
+    graph.set_ylabel("Range (m)")
+    if k:
+        graph.set_title(f"Range over angle graph for {k}")
+    else:
+        graph.set_title("Range over angle graph")
+    graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
+    graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
+    mplcursors.cursor(hover =True)
 
-                if min(angle) < 0 and len(angle) < 91:
-                    for k,v in g.items():
-                        every_x = {}
-                        every_y = {}
-                        every_t = {}
-                        for i in angle:
-                            x,y,t = simulate(speed,i,v,height)
-                            every_x[i] = x
-                            every_y[i] = y
-                            every_t[i] = t
-                        space_every_x[k] = every_x
-                        space_every_y[k] = every_y
-                        space_every_t[k] = every_t
-                    return space_every_x,space_every_y,space_every_t, angle
-
-                if len(angle) > 100:
-                    for k,v in g.items():
-                        every_x = {}
-                        every_y = {}
-                        every_t = {}
-                        for i in angle:
-                            x,y,t = simulate(speed,i,v,height)
-                            every_x[i] = x
-                            every_y[i] = y
-                            every_t[i] = t
-                        space_every_x[k] = every_x
-                        space_every_y[k] = every_y
-                        space_every_t[k] = every_t
-                    return space_every_x,space_every_y,space_every_t, angle
+def save_file(Main_Folder,File_folder,file_name):
+    output_dir = Path(f'{str(Main_Folder)}/{str(File_folder)}')
+    output_dir.mkdir(parents=True, exist_ok=True)
+    file_path = output_dir / str(file_name)
+    plt.savefig(file_path) 
 
 def plot_one_world(every_x, every_y,every_t, angle, g):
-    while True:
-        option = input("Do you want a height over distance graph (type '1') or range over angle graph (type '2'): ").strip()
-        if option.isnumeric() == False:
-            print("Please enter a numerical value")
-            continue
-        if int(option) < 1 or int(option) > 2:
-            print("Please choose a number between 1 and 2")
-        if int(option) >= 1 and int(option) <= 2:
-            break
+    option = ask_option("Height over distance (1), Range over angle(2): ",2,1)
 
     if isinstance(g, float):
 
-        if option == '1':
+        if option == 1:
             if isinstance(angle, list) and len(angle) <= 0:
                 return
 
             if isinstance(angle, list) and len(angle) > 10:
-                output_dir = Path('ALL_PROJECTILE_PATHS/projectile_paths_big')
-                output_dir.mkdir(parents=True, exist_ok=True)
                 fig, graph = plt.subplots()
                 overall_max_x = 0
                 overall_max_y = 0
@@ -471,22 +307,12 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                 print(f"The line of angle {max_time_angle}° has the longest travel time of {overall_max_t:.2f}s")
                 print(f"The line of angle {max_x_angle}° has the furthest range of {overall_max_x:.2f}m")
                 print(f"The line of angle {max_y_angle}° has the highest peak point of {overall_max_y:.2f}m")
-                graph.grid(True, linestyle = '-', alpha = 0.6, )
-                graph.set_xlim(left=0)
-                graph.set_ylim(bottom=0)
-                graph.set_xlabel("Distance (m)")
-                graph.set_ylabel("Height (m)")
-                graph.set_title("Height over distance graph")
-                graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                mplcursors.cursor(hover =True)
-                file_path = output_dir / "projectile_paths_big.png"
-                plt.savefig(file_path)    
+                k = ''
+                graphing_height(graph,k)
+                save_file('ALL_PROJECTILE_PATHS','projectile_paths_big','projectile_paths_big.png')
                 plt.show()
 
             elif isinstance(angle, list):
-                output_dir = Path('ALL_PROJECTILE_PATHS/projectile_paths_small')
-                output_dir.mkdir(parents=True, exist_ok=True)
                 fig, graph = plt.subplots()
                 overall_max_x = 0
                 overall_max_y = 0
@@ -501,45 +327,25 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                     print(f"The time of flight is: {t_values[-1]:.2f} seconds")
                     print(f"Maximum height reached is {max(y_values):.2f} meters")
                     print(f"Range is {max(x_values):.2f} meters")
-                graph.grid(True, linestyle = '-', alpha = 0.6, )
-                graph.set_xlim(left=0)
-                graph.set_ylim(bottom=0)
-                graph.set_xlabel("Distance (m)")
-                graph.set_ylabel("Height (m)")
-                graph.set_title("Height over distance graph")
-                graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                mplcursors.cursor(hover =True)
+                k = ''
+                graphing_height(graph,k)
                 graph.legend()
-                file_path = output_dir / "projectile_paths_small.png"
-                plt.savefig(file_path)    
+                save_file('ALL_PROJECTILE_PATHS','projectile_paths_small','projectile_paths_small.png')   
                 plt.show()
 
             if isinstance(angle, float):
-                output_dir = Path('ALL_PROJECTILE_PATHS/projectile_path')
-                output_dir.mkdir(parents=True, exist_ok=True)
                 fig, graph = plt.subplots()
                 graph.plot( every_x, every_y, linewidth = 1)
-                graph.grid(True, linestyle = '-', alpha = 0.6, )
-                graph.set_xlim(left=0)
-                graph.set_ylim(bottom=0)
-                graph.set_xlabel("Distance (m)")
-                graph.set_ylabel("Height (m)")
-                graph.set_title("Height over distance graph")
-                graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                mplcursors.cursor(hover =True)
-                file_path = output_dir / "Projectile_path.png"
-                plt.savefig(file_path)    
+                k = ''
+                graphing_height(graph,k)  
+                save_file('ALL_PROJECTILE_PATHS','projectile_path','Projectile_path.png') 
                 plt.show()
 
-        if option == '2':
+        if option == 2:
             if isinstance(angle, list) and len(angle) <= 0:
                 return
 
             if isinstance(angle, list) and len(angle) > 10:
-                output_dir = Path('ALL_RANGE_ANGLE_GRAPHS/range_angle_big')
-                output_dir.mkdir(parents=True, exist_ok=True)
                 fig, graph = plt.subplots()
                 overall_max_x = 0
                 overall_max_y = 0
@@ -554,22 +360,12 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                 max_range = max(ranges)
                 max_x_angle = max(every_x, key = lambda a: max(every_x[a]))
                 print(f"The line of angle {max_x_angle}° has the furthest range of {max_range:.2f}m")
-                graph.grid(True, linestyle = '-', alpha = 0.6, )
-                graph.set_xlim(left=0)
-                graph.set_ylim(bottom=0)
-                graph.set_xlabel("Angle (°)")
-                graph.set_ylabel("Range (m)")
-                graph.set_title("Range over angle graph")
-                graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                mplcursors.cursor(hover =True)
-                file_path = output_dir / "range_angle_big.png"
-                plt.savefig(file_path)    
+                k = ''
+                graphing_range(graph,k)
+                save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_big','range_angle_big.png')   
                 plt.show()
 
             elif isinstance(angle,list):
-                output_dir = Path('ALL_RANGE_ANGLE_GRAPHS/range_angle_small')
-                output_dir.mkdir(parents=True, exist_ok=True)
                 fig, graph = plt.subplots()  # noqa: RUF059
                 overall_max_x = 0
                 overall_max_y = 0
@@ -583,17 +379,9 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                     print(f"Range is {max(x_values):.2f} meters")
                 max_range = max(ranges)
                 graph.plot(angles, ranges, linewidth = 1,)
-                graph.grid(True, linestyle = '-', alpha = 0.6, )
-                graph.set_xlim(left=0)
-                graph.set_ylim(bottom=0)
-                graph.set_xlabel("Angle (°)")
-                graph.set_ylabel("Range (m)")
-                graph.set_title("Range over angle graph")
-                graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                mplcursors.cursor(hover =True)
-                file_path = output_dir / 'range_angle_small.png'
-                plt.savefig(file_path)    
+                k = ''
+                graphing_range(graph,k)
+                save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_small','range_angle_small.png')
                 plt.show()
 
             if isinstance(angle, float):
@@ -601,37 +389,19 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                 return
 
 def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
-    while True:
-        option = input("Do you want a height over distance graph (type '1') or range over angle graph (type '2'): ").strip()
-        if option.isnumeric() == False:
-            print("Please enter a numerical value")
-            continue
-        if int(option) < 1 or int(option) > 2:
-            print("Please choose a number between 1 and 2")
-        if int(option) >= 1 and int(option) <= 2:
-            break
+    option = ask_option("Height over distance (1) and range over angle(2) : ",2,1)
 
     if isinstance(g, dict):
 
-        if option == '1':
-            while True:
-                in_option = input("Do you want separate graphs (type '1') or one graph (type '2'): ").strip()
-                if in_option.isnumeric() == False:
-                    print("Please enter a numerical value")
-                    continue
-                if int(in_option) < 1 or int(in_option) > 2:
-                    print("Please choose a number between 1 and 2")
-                if int(in_option) >= 1 and int(in_option) <= 2:
-                    break
+        if option == 1:
+            in_option = ask_option("Separate graphs (1) or one graph (2): ",2,1)
 
-            if in_option == '1':
+            if in_option == 1:
 
                 if isinstance(angle, list) and len(angle) <= 0:
                     return
 
                 if isinstance(angle, list) and len(angle) > 10:
-                    output_dir = Path('ALL_PROJECTILE_PATHS/projectile_paths_big')
-                    output_dir.mkdir(parents=True, exist_ok=True)
                     for k in space_every_x:
                         every_x = space_every_x[k]
                         every_y = space_every_y[k]
@@ -651,22 +421,11 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                         max_y_angle = max(every_y, key=lambda a:max(every_y[a]))
                         print(f"In {world}: The line of angle {max_x_angle}° has the furthest range of {overall_max_x:.2f}m")
                         print(f"In {world}: The line of angle {max_y_angle}° has the highest peak point of {overall_max_y:.2f}m")
-                        graph.grid(True, linestyle = '-', alpha = 0.6, )
-                        graph.set_xlim(left=0)
-                        graph.set_ylim(bottom=0)
-                        graph.set_xlabel("Distance (m)")
-                        graph.set_ylabel("Height (m)")
-                        graph.set_title(f"Height over distance graph for {k}")
-                        graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        mplcursors.cursor(hover =True)
-                        file_path = output_dir / f"projectile_paths_big{k}.png"
-                        plt.savefig(file_path)    
+                        graphing_height(graph,k)                        
+                        save_file('ALL_PROJECTILE_PATHS','projectile_paths_big',f'projectile_paths_big{k}.png')
                     plt.show()
 
                 elif isinstance(angle, list):
-                    output_dir = Path('ALL_PROJECTILE_PATHS/projectile_paths_small')
-                    output_dir.mkdir(parents=True, exist_ok=True)
                     for k in space_every_x:
                         every_x = space_every_x[k]
                         every_y = space_every_y[k]
@@ -686,23 +445,12 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                             print(f"The time of flight is: {t_values[-1]:.2f} seconds")
                             print(f"Maximum height reached is {max(y_values):.2f} meters")
                             print(f"Range is {max(x_values):.2f} meters")
-                        graph.grid(True, linestyle = '-', alpha = 0.6, )
-                        graph.set_xlim(left=0)
-                        graph.set_ylim(bottom=0)
-                        graph.set_xlabel("Distance (m)")
-                        graph.set_ylabel("Height (m)")
-                        graph.set_title(f"Height over distance graph for {k}")
-                        graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        mplcursors.cursor(hover =True)
-                        graph.legend()
-                        file_path = output_dir / f'projectile_paths_small_{k}.png' 
-                        plt.savefig(file_path)    
+                        graphing_height(graph,k)
+                        graph.legend()    
+                        save_file('ALL_PROJECTILE_PATHS','projectile_paths_small',f'projectile_paths_small_{k}.png')
                     plt.show()
 
                 if isinstance(angle, float):
-                    output_dir = Path('ALL_PROJECTILE_PATHS/projectile_path')
-                    output_dir.mkdir(parents=True, exist_ok=True)
                     for k in space_every_x:
                         every_x = space_every_x[k]
                         every_y = space_every_y[k]
@@ -710,20 +458,11 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                         world = str(k)
                         fig, graph = plt.subplots()  
                         graph.plot( every_x, every_y, linewidth = 1)
-                        graph.grid(True, linestyle = '-', alpha = 0.6, )
-                        graph.set_xlim(left=0)
-                        graph.set_ylim(bottom=0)
-                        graph.set_xlabel("Distance (m)")
-                        graph.set_ylabel("Height (m)")
-                        graph.set_title(f"Height over distance graph for {k}")
-                        graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        mplcursors.cursor(hover =True)
-                        file_path = output_dir / f"projectile_path_{k}.png"
-                        plt.savefig(file_path)    
+                        graphing_height(graph,k)
+                        save_file('ALL_PROJECTILE_PATHS','projectile_path',f"projectile_path_{k}.png")   
                     plt.show()
 
-            if in_option == '2':
+            if in_option == 2:
 
                 if isinstance(angle, list) and len(angle) <= 0:
                     return
@@ -737,8 +476,6 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                     return
 
                 if isinstance(angle, float):
-                    output_dir = Path('ALL_PROJECTILE_PATHS/projectile_path')
-                    output_dir.mkdir(parents=True, exist_ok=True)
                     fig, graph = plt.subplots()
                     name = ''
                     for k in space_every_x:
@@ -748,39 +485,20 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                         world = str(k)
                         name += '_' + world
                         graph.plot( every_x, every_y,label = f"{world}" ,linewidth = 1)
-                    graph.grid(True, linestyle = '-', alpha = 0.6, )
-                    graph.set_xlim(left=0)
-                    graph.set_ylim(bottom=0)
-                    graph.set_xlabel("Distance (m)")
-                    graph.set_ylabel("Height (m)")
-                    graph.set_title(f"Height over distance graph for {name}")
-                    graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                    graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                    mplcursors.cursor(hover =True)
-                    graph.legend()
-                    file_path = output_dir / f"projectile_path_{name}.png"
-                    plt.savefig(file_path)    
+                    graphing_height(graph,name)
+                    graph.legend() 
+                    save_file('ALL_PROJECTILE_PATHS','projectile_path', f"projectile_path_{name}.png")   
                     plt.show()
 
-        if option == '2':
-            while True:
-                in_option = input("Do you want separate graphs (type '1') or one graph (type '2'): ").strip()
-                if in_option.isnumeric() == False:
-                    print("Please enter a numerical value")
-                    continue
-                if int(in_option) < 1 or int(in_option) > 2:
-                    print("Please choose a number between 1 and 2")
-                if int(in_option) >= 1 and int(in_option) <= 2:
-                    break
+        if option == 2:
+            in_option = ask_option("Separate graph (1) or together graph (2) : ",2,1)
 
-            if in_option == '1':
+            if in_option == 1:
 
                 if isinstance(angle, list) and len(angle) <= 0:
                     return
 
                 if isinstance(angle, list) and len(angle) > 10:
-                    output_dir = Path('ALL_RANGE_ANGLE_GRAPHS/range_angle_big')
-                    output_dir.mkdir(parents=True, exist_ok=True)
                     for k in space_every_x:
                         every_x = space_every_x[k]
                         every_y = space_every_y[k]
@@ -799,22 +517,11 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                         max_range = max(ranges)
                         max_x_angle = max(every_x, key = lambda a: max(every_x[a]))
                         print(f"The line of angle {max_x_angle}° has the furthest range of {max_range:.2f}m")
-                        graph.grid(True, linestyle = '-', alpha = 0.6, )
-                        graph.set_xlim(left=0)
-                        graph.set_ylim(bottom=0)
-                        graph.set_xlabel("Angle (°)")
-                        graph.set_ylabel("Range (m)")
-                        graph.set_title(f"Range over angle graph for {k}")
-                        graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        mplcursors.cursor(hover =True)
-                        file_path = output_dir / f'range_angle_big_{k}.png'
-                        plt.savefig(file_path)    
+                        graphing_range(graph,k)
+                        save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_big',f'range_angle_big_{k}.png')    
                     plt.show()
 
                 elif isinstance(angle,list):
-                    output_dir = Path('ALL_RANGE_ANGLE_GRAPHS/range_angle_small')
-                    output_dir.mkdir(parents=True, exist_ok=True)
                     for k in space_every_x:
                         every_x = space_every_x[k]
                         every_y = space_every_y[k]
@@ -832,24 +539,15 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                             print(f"\nThe information of line {a}°:")
                             print(f"Range is {max(x_values):.2f} meters")
                         graph.plot(angles, ranges, linewidth = 1,)
-                        graph.grid(True, linestyle = '-', alpha = 0.6, )
-                        graph.set_xlim(left=0)
-                        graph.set_ylim(bottom=0)
-                        graph.set_xlabel("Angle (°)")
-                        graph.set_ylabel("Range (m)")
-                        graph.set_title(f"Range over angle graph for {k}")
-                        graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
-                        mplcursors.cursor(hover =True)
-                        file_path = output_dir / f'range_angle_small_{k}.png'
-                        plt.savefig(file_path)    
+                        graphing_range(graph,k)
+                        save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_small',f'range_angle_small_{k}.png')    
                     plt.show()
 
                 if isinstance(angle, float):
                     print("This graph only works for more than one angle")
                     return
 
-            if in_option == '2':
+            if in_option == 2:
 
                 if isinstance(angle, list) and len(angle) <= 0:
                     return
@@ -865,30 +563,12 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                     return
 
 def gravity_change():
-    while True:
-        option = input("Would you like to compare with planets (type '1') or compare with moons (type '2') or compare between both moons and planets (type '3'): ").strip()
-        if option.isnumeric() == False:
-            print('Please type a proper word')
-            continue
-        if int(option) < 1 or int(option) > 3:
-            print("Please enter a number between 1 and 3")
-            continue
-        if int(option)>= 1 and int(option) <= 3:
-            break
+    option = ask_option("Compare planets (1) or compare moons (2) or compare moons and planets (3): ",3,1)
 
-    if option == '1':
-        while True:
-            in_option = input("Would you like to use 1 planet (type '1') or compare between multiple planets (type '2'): ").strip()
-            if in_option.isnumeric() == False:
-                print('Please type a proper word')
-                continue
-            if int(in_option) < 1 or int(in_option) > 2:
-                print("Please enter a number between 1 and 2")
-                continue
-            if int(in_option)>= 1 and int(in_option) <= 2:
-                break
+    if option == 1:
+        in_option = ask_option('One planet (1) or multiple planets (2): ',2,1)
 
-        if in_option == '1':
+        if in_option == 1:
             print("These are the planets")
             for k, v in gravity_planets.items():
                 print(f"Planet {k} = {v}m/s²")
@@ -906,7 +586,7 @@ def gravity_change():
             g = gravity_planets[planet]
             return g
 
-        if in_option == '2':
+        if in_option == 2:
             g ={}
             print("These are the planets")
             for k, v in gravity_planets.items():
@@ -932,19 +612,10 @@ def gravity_change():
                 print(f"{k} = {v}m/s²")
             return g
 
-    if option == '2':
-        while True:
-            in_option = input("Would you like to use 1 moon (type '1') or compare between multiple moon (type '2'): ").strip()
-            if in_option.isnumeric() == False:
-                print('Please type a proper word')
-                continue
-            if int(in_option) < 1 or int(in_option) > 2:
-                print("Please enter a number between 1 and 2")
-                continue
-            if int(in_option)>= 1 and int(in_option) <= 2:
-                break
+    if option == 2:
+        in_option = ask_option("One moon (1) or multiple moons (2):",2,1)
 
-        if in_option == '1':
+        if in_option == 1:
             print("These are the moons")
             for k, v in gravity_moons.items():
                 print(f"Moon {k} = {v}m/s²")
@@ -962,7 +633,7 @@ def gravity_change():
             g = gravity_moons[moon]
             return g
 
-        if in_option == '2':
+        if in_option == 2:
             g = {}
             print("These are the moons")
             for k, v in gravity_moons.items():
@@ -988,7 +659,7 @@ def gravity_change():
                 print(f"{k} = {v}m/s²")
             return g
 
-    if option == '3':
+    if option == 3:
         g = {}
         print("These are the planets")
         for k,v in gravity_planets.items():
@@ -1018,16 +689,17 @@ def gravity_change():
 
 def main():
     g = gravity_change()
+    angle, height, option, in_option, angles = menu_option(g)
     speed = launch_speed()
     if isinstance(g, float):
-        every_x, every_y, every_t, angle = calculate(speed,g)
+        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles)
         if isinstance(angle,float):
             print(f"The time of flight is: {every_t[-1]:.2f} seconds")
             print(f"Maximum height reached is {max(every_y):.2f} meters")
             print(f"Range is {max(every_x):.2f} meters")
         plot_one_world(every_x, every_y,every_t, angle, g)
     elif  isinstance(g, dict):
-        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g)
+        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles)
         plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t)
 
 if __name__ == '__main__':
