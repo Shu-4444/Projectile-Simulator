@@ -74,7 +74,7 @@
 
 ## 5 Dec 2026
  - Stage 7 Refactoring Done
- - ~ 2H 15 min
+ - ~ 2H 45 min
  - Finished refactoring
  - Decreased calculate lines by 100 plus lines
  - Total lines down by about 800
