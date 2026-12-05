@@ -34,8 +34,7 @@ gravity_moons = {
 }
 MAX_SPEED = 1000
 dt = 0.01
-
-
+k = 0 # DRag coefficient
 # defs
 def launch_speed():
     while True:
@@ -207,12 +206,16 @@ def simulate(speed,angle,g,height):
             x.append(horizontal_speed * new_t)
             y.append(height + (vertical_speed*new_t) - (0.5 * g * new_t**2))
             t.append(new_t)
+            v = math.sqrt(horizontal_speed**2 + vertical_speed**2)
+            horizontal_speed -= k * v * horizontal_speed * dt
+            vertical_speed -= k * v * vertical_speed * dt
 
         else:
             break
     x.append(horizontal_speed * time_of_flight)
     y.append(0.0)
     t.append(time_of_flight)
+
     return x, y, t
 
 def calculate(speed,g,angle, height, option, in_option, angles):
