@@ -34,7 +34,7 @@ gravity_moons = {
 }
 MAX_SPEED = 1000
 dt = 0.01
-k = 0 # DRag coefficient
+
 # defs
 def launch_speed():
     while True:
@@ -191,31 +191,30 @@ def menu_option(g):
                 angles = []
         return angle, height, option, in_option, angles
 
-def simulate(speed,angle,g,height):
+def drag_coefficient():
+    k = 0
+    return k
+
+def simulate(speed,angle,g,height, k):
     x =[0.0]
     y = [height]
     t = [0.0]
 
-    horizontal_speed = speed * cos(math.radians(angle))
-    vertical_speed = speed * sin(math.radians(angle))
-    time_of_flight = (vertical_speed + math.sqrt(vertical_speed**2 + 2 *g * height)) / g
-    new_t = 0
-    while True:
+    vx = speed * cos(math.radians(angle))
+    vy = speed * sin(math.radians(angle))
+    new_x, new_y, new_t = 0, 0, 0
+    while y[-1] >= 0:
+        new_x = new_x + vx * dt
+        new_y = new_y + vy * dt
+        x.append(new_x)
+        y.append(new_y)
+        v = math.sqrt(vx**2 + vy**2)
+        ax = -k * v * vx
+        ay =  -k * v * vy - g
+        vx += ax *dt
+        vy -= ay
         new_t += dt
-        if new_t < time_of_flight:
-            x.append(horizontal_speed * new_t)
-            y.append(height + (vertical_speed*new_t) - (0.5 * g * new_t**2))
-            t.append(new_t)
-            v = math.sqrt(horizontal_speed**2 + vertical_speed**2)
-            horizontal_speed -= k * v * horizontal_speed * dt
-            vertical_speed -= k * v * vertical_speed * dt
-
-        else:
-            break
-    x.append(horizontal_speed * time_of_flight)
-    y.append(0.0)
-    t.append(time_of_flight)
-
+        t.append(new_t)
     return x, y, t
 
 def calculate(speed,g,angle, height, option, in_option, angles):
