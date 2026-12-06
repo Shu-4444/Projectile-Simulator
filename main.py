@@ -1,5 +1,5 @@
 import math  # noqa: I001
-from math import cos, sin
+from math import cos, sin,pi 
 import matplotlib
 matplotlib.use('QtAgg')
 import matplotlib.pyplot as plt  # noqa: I001
@@ -34,7 +34,8 @@ gravity_moons = {
 }
 MAX_SPEED = 1000
 dt = 0.01
-
+air_density = 1.2 #kg/m³
+C_d = 0.47
 # defs
 def launch_speed():
     while True:
@@ -83,6 +84,19 @@ def ask_option(prompt, max_number, min_number):
         try:
             choice = int(input(prompt).strip())
             if min_number <= choice <= max_number:
+                return choice
+            else:
+                print(f"Please input a number between {min_number} and {max_number}")
+                continue
+        except ValueError:
+            print("Please enter a numerical value")
+            continue
+
+def ask_float(prompt, max_number, min_number):
+    while True:
+        try:
+            choice = float(input(prompt).strip())
+            if min_number < choice < max_number:
                 return choice
             else:
                 print(f"Please input a number between {min_number} and {max_number}")
@@ -145,7 +159,7 @@ def menu_option(g):
             if height_choice == 2:
                 height = 0.0
             angles = []
-            for k,v in g.items():
+            for p,v in g.items():
                 angle = []
                 while True:            
                     try:
@@ -172,7 +186,7 @@ def menu_option(g):
                 angle = set(angle)
                 angle = sorted(angle)
                 angles.append(angle)
-                print(f"{k} has angles {angle}")
+                print(f"{p} has angles {angle}")
         if in_option == 3:
             angle = [15, 30, 45, 60, 75]
             height = ask_height(angle)
@@ -191,84 +205,108 @@ def menu_option(g):
                 angles = []
         return angle, height, option, in_option, angles
 
-def drag_coefficient():
-    k = 0
+def drag():
+    option = ask_option("Drag (only if your projectile is a sphere) (1) or no Drag (2): ",2,1)
+    if option == 1:
+        m = ask_float("Whats the mass of projectile (kg): ",1000,0)
+        r = ask_float("Whats the radius of the projectile (m): ",1000,0)
+        A = pi * (r**2)
+        print(A)
+        k = (air_density * C_d * A)/ (2 * m)
+        print(k)
+    if option == 2:
+        k = 0
     return k
 
 def simulate(speed,angle,g,height, k):
     x =[0.0]
     y = [height]
     t = [0.0]
-
     vx = speed * cos(math.radians(angle))
     vy = speed * sin(math.radians(angle))
-    new_x, new_y, new_t = 0, 0, 0
-    while y[-1] >= 0:
-        new_x = new_x + vx * dt
-        new_y = new_y + vy * dt
-        x.append(new_x)
-        y.append(new_y)
-        v = math.sqrt(vx**2 + vy**2)
-        ax = -k * v * vx
-        ay =  -k * v * vy - g
-        vx += ax *dt
-        vy -= ay
-        new_t += dt
-        t.append(new_t)
+    new_x, new_y, new_t = 0, height, 0
+    if k == 0:
+        time_of_flight = (vy + math.sqrt(vy**2 + 2 *g * height)) / g
+        new_t = 0
+        while True:
+            new_t += dt
+            if new_t < time_of_flight:
+                x.append(vx * new_t)
+                y.append(height + (vy*new_t) - (0.5 * g * new_t**2))
+                t.append(new_t)
+
+            else:
+                break
+        x.append(vx * time_of_flight)
+        y.append(0.0)
+        t.append(time_of_flight)
+    else:
+        while y[-1] >= 0:
+            new_x = new_x + vx * dt
+            new_y = new_y + vy * dt
+            v = math.sqrt(vx**2 + vy**2)
+            ax = -k * v * vx
+            ay =  -k * v * vy - g
+            vx += ax *dt
+            vy += ay * dt
+            new_t += dt
+            x.append(new_x)
+            y.append(new_y)
+            t.append(new_t)
     return x, y, t
 
-def calculate(speed,g,angle, height, option, in_option, angles):
+def calculate(speed,g,angle, height, option, in_option, angles,k):
     space_every_x, space_every_y, space_every_t = {}, {}, {}
     
     if isinstance(g,float):
         if option == 1:
-            every_x, every_y, every_t = simulate(speed,angle,g,height)
+            every_x, every_y, every_t = simulate(speed,angle,g,height,k)
         else:
             every_x, every_y, every_t = {}, {} , {}
             for i in angle:
-                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height)
+                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k)
         return every_x,every_y,every_t, angle
 
     if isinstance(g,dict):
         if option == 1:
-            for k,v in g.items():
-                space_every_x[k], space_every_y[k], space_every_t[k] = simulate(speed,angle,v,height)
+            for p,v in g.items():
+                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,k)
         else:
             if in_option == 2:
-                for (k,v), angle in zip(g.items(), angles):
+                for (p,v), angle in zip(g.items(), angles):
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height)
-                    space_every_x[k], space_every_y[k], space_every_t[k] = every_x, every_y, every_t
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k)
+                    space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
             else:
-                for k,v in g.items():
+                for p,v in g.items():
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height)
-                    space_every_x[k], space_every_y[k], space_every_t[k] = every_x, every_y, every_t
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k)
+                    space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
         return space_every_x, space_every_y, space_every_t, angle
 
-def graphing_height(graph,k):
+def graphing_height(graph,p):
     graph.grid(True, linestyle = '-', alpha = 0.6, )
     graph.set_xlim(left=0)
     graph.set_ylim(bottom=0)
     graph.set_xlabel("Distance (m)")
     graph.set_ylabel("Height (m)")
-    if k:
-        graph.set_title(f"Height over distance graph for {k}")
+    if p:
+        graph.set_title(f"Height over distance graph for {p}")
     else:
         graph.set_title("Height over distance graph")
     graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
     graph.yaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
     mplcursors.cursor(hover =True)
 
-def graphing_range(graph,k):
+def graphing_range(graph,p):
     graph.grid(True, linestyle = '-', alpha = 0.6, )
     graph.set_ylim(bottom=0)
     graph.set_xlabel("Angle (°)")
     graph.set_ylabel("Range (m)")
-    if k:
-        graph.set_title(f"Range over angle graph for {k}")
+    if p:
+        graph.set_title(f"Range over angle graph for {p}")
     else:
         graph.set_title("Range over angle graph")
     graph.xaxis.set_major_locator(ticker.MaxNLocator(nbins=10))
@@ -309,8 +347,8 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                 print(f"The line of angle {max_time_angle}° has the longest travel time of {overall_max_t:.2f}s")
                 print(f"The line of angle {max_x_angle}° has the furthest range of {overall_max_x:.2f}m")
                 print(f"The line of angle {max_y_angle}° has the highest peak point of {overall_max_y:.2f}m")
-                k = ''
-                graphing_height(graph,k)
+                p = ''
+                graphing_height(graph,p)
                 save_file('ALL_PROJECTILE_PATHS','projectile_paths_big','projectile_paths_big.png')
                 plt.show()
 
@@ -329,8 +367,8 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                     print(f"The time of flight is: {t_values[-1]:.2f} seconds")
                     print(f"Maximum height reached is {max(y_values):.2f} meters")
                     print(f"Range is {max(x_values):.2f} meters")
-                k = ''
-                graphing_height(graph,k)
+                p = ''
+                graphing_height(graph,p)
                 graph.legend()
                 save_file('ALL_PROJECTILE_PATHS','projectile_paths_small','projectile_paths_small.png')   
                 plt.show()
@@ -338,8 +376,8 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
             if isinstance(angle, float):
                 fig, graph = plt.subplots()
                 graph.plot( every_x, every_y, linewidth = 1)
-                k = ''
-                graphing_height(graph,k)  
+                p = ''
+                graphing_height(graph,p)  
                 save_file('ALL_PROJECTILE_PATHS','projectile_path','Projectile_path.png') 
                 plt.show()
 
@@ -362,8 +400,8 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                 max_range = max(ranges)
                 max_x_angle = max(every_x, key = lambda a: max(every_x[a]))
                 print(f"The line of angle {max_x_angle}° has the furthest range of {max_range:.2f}m")
-                k = ''
-                graphing_range(graph,k)
+                p = ''
+                graphing_range(graph,p)
                 save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_big','range_angle_big.png')   
                 plt.show()
 
@@ -381,8 +419,8 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                     print(f"Range is {max(x_values):.2f} meters")
                 max_range = max(ranges)
                 graph.plot(angles, ranges, linewidth = 1,)
-                k = ''
-                graphing_range(graph,k)
+                p = ''
+                graphing_range(graph,p)
                 save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_small','range_angle_small.png')
                 plt.show()
 
@@ -404,11 +442,9 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                     return
 
                 if isinstance(angle, list) and len(angle) > 10:
-                    for k in space_every_x:
-                        every_x = space_every_x[k]
-                        every_y = space_every_y[k]
-                        every_t = space_every_t[k]
-                        world = str(k)
+                    for p in space_every_x:
+                        every_x ,every_y,every_t = space_every_x[p], space_every_y[p], space_every_t[p]
+                        world = str(p)
                         fig, graph = plt.subplots()
                         overall_max_x = 0
                         overall_max_y = 0
@@ -423,16 +459,14 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                         max_y_angle = max(every_y, key=lambda a:max(every_y[a]))
                         print(f"In {world}: The line of angle {max_x_angle}° has the furthest range of {overall_max_x:.2f}m")
                         print(f"In {world}: The line of angle {max_y_angle}° has the highest peak point of {overall_max_y:.2f}m")
-                        graphing_height(graph,k)                        
-                        save_file('ALL_PROJECTILE_PATHS','projectile_paths_big',f'projectile_paths_big{k}.png')
+                        graphing_height(graph,p)                        
+                        save_file('ALL_PROJECTILE_PATHS','projectile_paths_big',f'projectile_paths_big{p}.png')
                     plt.show()
 
                 elif isinstance(angle, list):
-                    for k in space_every_x:
-                        every_x = space_every_x[k]
-                        every_y = space_every_y[k]
-                        every_t = space_every_t[k]
-                        world = str(k)
+                    for p in space_every_x:
+                        every_x ,every_y,every_t = space_every_x[p], space_every_y[p], space_every_t[p]
+                        world = str(p)
                         fig, graph = plt.subplots()
                         overall_max_x = 0
                         overall_max_y = 0
@@ -447,21 +481,19 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                             print(f"The time of flight is: {t_values[-1]:.2f} seconds")
                             print(f"Maximum height reached is {max(y_values):.2f} meters")
                             print(f"Range is {max(x_values):.2f} meters")
-                        graphing_height(graph,k)
+                        graphing_height(graph,p)
                         graph.legend()    
-                        save_file('ALL_PROJECTILE_PATHS','projectile_paths_small',f'projectile_paths_small_{k}.png')
+                        save_file('ALL_PROJECTILE_PATHS','projectile_paths_small',f'projectile_paths_small_{p}.png')
                     plt.show()
 
                 if isinstance(angle, float):
-                    for k in space_every_x:
-                        every_x = space_every_x[k]
-                        every_y = space_every_y[k]
-                        every_t = space_every_t[k]
-                        world = str(k)
+                    for p in space_every_x:
+                        every_x ,every_y,every_t = space_every_x[p], space_every_y[p], space_every_t[p]
+                        world = str(p)
                         fig, graph = plt.subplots()  
                         graph.plot( every_x, every_y, linewidth = 1)
-                        graphing_height(graph,k)
-                        save_file('ALL_PROJECTILE_PATHS','projectile_path',f"projectile_path_{k}.png")   
+                        graphing_height(graph,p)
+                        save_file('ALL_PROJECTILE_PATHS','projectile_path',f"projectile_path_{p}.png")   
                     plt.show()
 
             if in_option == 2:
@@ -480,11 +512,9 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                 if isinstance(angle, float):
                     fig, graph = plt.subplots()
                     name = ''
-                    for k in space_every_x:
-                        every_x = space_every_x[k]
-                        every_y = space_every_y[k]
-                        every_t = space_every_t[k]
-                        world = str(k)
+                    for p in space_every_x:
+                        every_x ,every_y,every_t = space_every_x[p], space_every_y[p], space_every_t[p]
+                        world = str(p)
                         name += '_' + world
                         graph.plot( every_x, every_y,label = f"{world}" ,linewidth = 1)
                     graphing_height(graph,name)
@@ -501,11 +531,9 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                     return
 
                 if isinstance(angle, list) and len(angle) > 10:
-                    for k in space_every_x:
-                        every_x = space_every_x[k]
-                        every_y = space_every_y[k]
-                        every_t = space_every_t[k]
-                        world = str(k)
+                    for p in space_every_x:
+                        every_x ,every_y,every_t = space_every_x[p], space_every_y[p], space_every_t[p]
+                        world = str(p)
                         fig, graph = plt.subplots()
                         overall_max_x = 0
                         overall_max_y = 0
@@ -519,16 +547,14 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                         max_range = max(ranges)
                         max_x_angle = max(every_x, key = lambda a: max(every_x[a]))
                         print(f"The line of angle {max_x_angle}° has the furthest range of {max_range:.2f}m")
-                        graphing_range(graph,k)
-                        save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_big',f'range_angle_big_{k}.png')    
+                        graphing_range(graph,p)
+                        save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_big',f'range_angle_big_{p}.png')    
                     plt.show()
 
                 elif isinstance(angle,list):
-                    for k in space_every_x:
-                        every_x = space_every_x[k]
-                        every_y = space_every_y[k]
-                        every_t = space_every_t[k]
-                        world = str(k)
+                    for p in space_every_x:
+                        every_x ,every_y,every_t = space_every_x[p], space_every_y[p], space_every_t[p]
+                        world = str(p)
                         fig, graph = plt.subplots()  # noqa: RUF059
                         overall_max_x = 0
                         overall_max_y = 0
@@ -541,8 +567,8 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                             print(f"\nThe information of line {a}°:")
                             print(f"Range is {max(x_values):.2f} meters")
                         graph.plot(angles, ranges, linewidth = 1,)
-                        graphing_range(graph,k)
-                        save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_small',f'range_angle_small_{k}.png')    
+                        graphing_range(graph,p)
+                        save_file('ALL_RANGE_ANGLE_GRAPHS','range_angle_small',f'range_angle_small_{p}.png')    
                     plt.show()
 
                 if isinstance(angle, float):
@@ -691,17 +717,18 @@ def gravity_change():
 
 def main():
     g = gravity_change()
+    k = drag()
     angle, height, option, in_option, angles = menu_option(g)
     speed = launch_speed()
     if isinstance(g, float):
-        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles)
+        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k)
         if isinstance(angle,float):
             print(f"The time of flight is: {every_t[-1]:.2f} seconds")
             print(f"Maximum height reached is {max(every_y):.2f} meters")
             print(f"Range is {max(every_x):.2f} meters")
         plot_one_world(every_x, every_y,every_t, angle, g)
     elif  isinstance(g, dict):
-        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles)
+        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k)
         plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t)
 
 if __name__ == '__main__':
