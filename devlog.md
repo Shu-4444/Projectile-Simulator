@@ -82,9 +82,12 @@
  - New functions added and its much easier to use
 
 ## 6 Dec 2026
- - Stage 8 air resistance
- -  ~ 1 H 30 Min
+ - Stage 8 air resistance and stage 9 done
+ -  ~ 3 Hours 
  - Now learned how air resistance affects speed with drag, drag decelerates horizontal component of speed by k*v*$v_x$ and vertical component by k*v*$v_y$ and also how to calculate k
  - Also gave the user the choice between no drag or drag (however only currently works for sphere)
- - 
+ - Added presets too, like basketball and ping pong ball
+ - Also gave some common drag coefficients if user forgets or does not know
+ - Also calculated terminal velocity
+ - However if 999kg and 999 radius was entered, the programme cannot calculate above 1 time step as dt is too big  
 

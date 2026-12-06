@@ -35,7 +35,13 @@ gravity_moons = {
 MAX_SPEED = 1000
 dt = 0.01
 air_density = 1.2 #kg/m³
-C_d = 0.47
+presets = {
+    1 : {'name' : "Basketball", "mass" : 0.624, "diameter" : 0.239, "C_d" :0.50 },#NBA
+    2 :  {'name' : "Football", "mass" :0.450 , "diameter" :0.22 , "C_d" : 0.25 },#IFAB
+    3 : {'name' : "Ping Pong Ball", "mass" :0.0027 , "diameter" : 0.04, "C_d" :0.50 },
+    4 : {'name' : "Golf Ball", "mass" : 0.04593 , "diameter" : 0.04267, "C_d" : 0.35},
+    5: {'name' : "Shot Put", "mass" :7.26 , "diameter" : 0.130, "C_d" : 0.40 }
+}
 # defs
 def launch_speed():
     while True:
@@ -51,20 +57,19 @@ def launch_speed():
 
 def launch_height():
     while True:
-        height = input("Please enter launch height: ").strip()
-        if height.isnumeric() == False:
-            print("Please enter a proper launch height")
-            continue
-        if int(height) < 0 or int(height) > 10000:
-            print("Please only input values above 0 to 10000 meters")
-            continue
-        if int(height) >= 0 and int(height) <= 10000:
-            break
-    height = int(height)
+        try:
+            height = float(input("Enter your launch height (m): ").strip())
+            if 0 < height <= 1000:
+                break
+            else:
+                print("Please enter a value above 0 and up to a 1000")
+                continue
+        except ValueError:
+            print("Please enter a proper numerical value")
     return height
 
 def ask_height(angle):
-    height_choice = ask_option("Height (1) or Ground (2) (Height is 0)",2,1)
+    height_choice = ask_option("Height (1) or Ground (2) (Height is 0): ",2,1)
     if height_choice == 1:
         height = launch_height()
     if height_choice == 2:
@@ -205,15 +210,112 @@ def menu_option(g):
                 angles = []
         return angle, height, option, in_option, angles
 
-def drag():
-    option = ask_option("Drag (only if your projectile is a sphere) (1) or no Drag (2): ",2,1)
+def drag_examples():
+    drag_coefficients = [ #From online sources an ai
+        # --- Basic 3D Shapes (Subcritical/Standard Reynolds Numbers) ---
+        {"name": "Streamlined body (teardrop)", "category": "Basic 3D Shapes", "cd": 0.04},
+        {"name": "Half-sphere (round side facing flow)", "category": "Basic 3D Shapes", "cd": 0.42},
+        {"name": "Sphere (smooth)", "category": "Basic 3D Shapes", "cd": 0.47},
+        {"name": "Cone (point facing flow, 60° angle)", "category": "Basic 3D Shapes", "cd": 0.50},
+        {"name": "Short cylinder (length = diameter, side-on)", "category": "Basic 3D Shapes", "cd": 0.82},
+        {"name": "Cube (flat face facing flow)", "category": "Basic 3D Shapes", "cd": 1.05},
+        {"name": "Cube (angled/edge facing flow)", "category": "Basic 3D Shapes", "cd": 0.80},
+        {"name": "Long cylinder (side-on)", "category": "Basic 3D Shapes", "cd": 1.17},
+        {"name": "Flat circular disk (perpendicular to flow)", "category": "Basic 3D Shapes", "cd": 1.17},
+        {"name": "Half-sphere (hollow cup facing flow)", "category": "Basic 3D Shapes", "cd": 1.42},
+
+        # --- Sports & Balls ---
+        {"name": "Golf ball (dimpled)", "category": "Sports & Balls", "cd": 0.25},
+        {"name": "Baseball", "category": "Sports & Balls", "cd": 0.30},
+        {"name": "Soccer ball (football)", "category": "Sports & Balls", "cd": 0.25},
+        {"name": "Tennis ball", "category": "Sports & Balls", "cd": 0.55},
+        {"name": "Basketball", "category": "Sports & Balls", "cd": 0.50},
+        {"name": "American football (point-first)", "category": "Sports & Balls", "cd": 0.06},
+        {"name": "Shuttlecock (badminton)", "category": "Sports & Balls", "cd": 0.60},
+
+        # --- Road Vehicles ---
+        {"name": "Modern aerodynamic EV / hypercar", "category": "Road Vehicles", "cd": 0.20},
+        {"name": "Modern sedan (average)", "category": "Road Vehicles", "cd": 0.28},
+        {"name": "Sports car", "category": "Road Vehicles", "cd": 0.30},
+        {"name": "Compact hatchback / SUV", "category": "Road Vehicles", "cd": 0.35},
+        {"name": "Pickup truck", "category": "Road Vehicles", "cd": 0.45},
+        {"name": "Formula 1 car (high downforce setup)", "category": "Road Vehicles", "cd": 0.90},
+        {"name": "Semi-trailer truck (unfaired)", "category": "Road Vehicles", "cd": 0.80},
+        {"name": "Semi-trailer truck (with aero fairings)", "category": "Road Vehicles", "cd": 0.60},
+        {"name": "City bus", "category": "Road Vehicles", "cd": 0.65},
+        {"name": "Motorcycle with rider (upright)", "category": "Road Vehicles", "cd": 0.70},
+        {"name": "Motorcycle with rider (tucked)", "category": "Road Vehicles", "cd": 0.50},
+
+        # --- Aircraft & Aerospace ---
+        {"name": "Sailplane / glider", "category": "Aircraft & Aerospace", "cd": 0.01},
+        {"name": "Subsonic commercial airliner", "category": "Aircraft & Aerospace", "cd": 0.024},
+        {"name": "Supersonic fighter jet (subsonic cruise)", "category": "Aircraft & Aerospace", "cd": 0.02},
+        {"name": "Light propeller aircraft (e.g., Cessna 172)", "category": "Aircraft & Aerospace", "cd": 0.03},
+        {"name": "Apollo command module (re-entry)", "category": "Aircraft & Aerospace", "cd": 1.25},
+
+        # --- Humans, Cyclists & Parachutes ---
+        {"name": "Cyclist (aerodynamic time-trial tuck)", "category": "Humans & Parachutes", "cd": 0.70},
+        {"name": "Cyclist (upright commuter)", "category": "Humans & Parachutes", "cd": 1.10},
+        {"name": "Human standing upright", "category": "Humans & Parachutes", "cd": 1.15},
+        {"name": "Skydiver (belly-to-earth / freefall)", "category": "Humans & Parachutes", "cd": 1.00},
+        {"name": "Skydiver (head-down dive)", "category": "Humans & Parachutes", "cd": 0.70},
+        {"name": "Round parachute", "category": "Humans & Parachutes", "cd": 1.75},
+
+        # --- Buildings & Structures ---
+        {"name": "Empire State Building (general skyscraper)", "category": "Buildings & Structures", "cd": 1.40},
+        {"name": "Eiffel Tower (open truss structure)", "category": "Buildings & Structures", "cd": 1.90},
+        {"name": "Flat rectangular sign / billboard", "category": "Buildings & Structures", "cd": 1.20}
+    ]
+    categories = ['Basic 3D Shapes','Sports & Balls','Road Vehicles','Aircraft & Aerospace','Humans & Parachutes','Buildings & Structures']
+    print('1) Basic 3D Shapes')
+    print('2) Sports and balls')
+    print('3) Road Vehicles')
+    print('4) Aircraft & Aerospace')
+    print('5) Humans & Parachute')
+    print('6) Buildings and Structures')
+    option = ask_option("Please choose which category do you want to pick your drag coefficient: ",6,1)
+    selected_cat =categories[option-1]
+    stuff = [item for item in drag_coefficients if item['category'] == selected_cat]
+    print(f"You selected Category = {selected_cat}")
+    for item in stuff:
+        print(f"{item['name']} has C_d = {item['cd']}")
+    C_d = ask_float("What is the drag coefficient: ",1.91, 0.009)
+    return C_d
+
+def drag(g):
+    option = ask_option("Drag (1) or no Drag (2): ",2,1)
     if option == 1:
-        m = ask_float("Whats the mass of projectile (kg): ",1000,0)
-        r = ask_float("Whats the radius of the projectile (m): ",1000,0)
+        print("Select an object")
+        for key, obj in presets.items():
+            print(f"{key} : {obj['name']}")
+        print(f"{len(presets)+1} :  Custom object")
+        choice = ask_option("Select a number: ",(len(presets)+1),1)
+        if choice <= len(presets) :
+            selected = presets[choice]
+            name = selected ['name']
+            m = selected['mass']
+            r = selected['diameter']/2
+            C_d = selected['C_d']
+            print(f"You selected {name}")
+        else:
+            in_option = ask_option("Your own drag coefficient (1), Sphere (2), A list of some common drag coefficients (3): ",3,1)
+            if in_option == 1:
+                C_d = ask_float("Whats your drag coefficient: ",2, 0.005)
+            if in_option == 2:
+                C_d = 0.47
+            if in_option == 3:
+                C_d = drag_examples()
+            m = ask_float("Whats the mass of projectile (kg): ",1000,0)
+            r = ask_float("Whats the radius of the projectile (m): ",1000,0)
         A = pi * (r**2)
-        print(A)
         k = (air_density * C_d * A)/ (2 * m)
-        print(k)
+        if isinstance(g,float):
+            v_t = math.sqrt(g/k)
+            print(f"Terminal velocity is {v_t:.2f}m/s")
+        elif isinstance(g,dict):
+            for p,i in g.items():
+                v_t = math.sqrt(i/k)
+                print(f"{p} : Terminal velocity is {v_t:.2f}m/s")
     if option == 2:
         k = 0
     return k
@@ -717,7 +819,7 @@ def gravity_change():
 
 def main():
     g = gravity_change()
-    k = drag()
+    k = drag(g)
     angle, height, option, in_option, angles = menu_option(g)
     speed = launch_speed()
     if isinstance(g, float):
