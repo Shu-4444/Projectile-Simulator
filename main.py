@@ -320,14 +320,27 @@ def drag(g):
         k = 0
     return k
 
-def simulate(speed,angle,g,height, k):
+def ask_euler():
+    option = ask_option("Euler (less accurate but faster) (1) or RK4 (more accurate but slower only if there is drag present) (2): ",2,1)
+    if option == 1:
+        euler = True
+    if option == 2:
+        euler = False
+    return euler
+
+def simulate(speed,angle,g,height, k, euler= False,step=dt):
     x =[0.0]
     y = [height]
     t = [0.0]
     vx = speed * cos(math.radians(angle))
     vy = speed * sin(math.radians(angle))
     new_x, new_y, new_t = 0, height, 0
-    if k == 0:
+    def get_derivatives(current_vx,current_vy):
+        v = math.sqrt(current_vx**2 + current_vy**2)
+        ax = -k * v * current_vx
+        ay =  -k * v * current_vy - g
+        return current_vx, current_vy, ax,ay
+    if k == 0 and euler==False:
         time_of_flight = (vy + math.sqrt(vy**2 + 2 *g * height)) / g
         new_t = 0
         while True:
@@ -344,47 +357,63 @@ def simulate(speed,angle,g,height, k):
         t.append(time_of_flight)
     else:
         while y[-1] >= 0:
-            new_x = new_x + vx * dt
-            new_y = new_y + vy * dt
-            v = math.sqrt(vx**2 + vy**2)
-            ax = -k * v * vx
-            ay =  -k * v * vy - g
-            vx += ax *dt
-            vy += ay * dt
-            new_t += dt
+            if euler:
+                dx, dy, ax, ay = get_derivatives(vx, vy)
+                new_x += dx * step
+                new_y += dy * step
+                vx += ax *step
+                vy += ay * step
+            else:
+                dx1, dy1, ax1, ay1 = get_derivatives(vx,vy)
+                dx2,dy2,ax2,ay2 = get_derivatives(vx + step*0.5*ax1, vy + step*0.5*ay1 )
+                dx3,dy3,ax3,ay3 = get_derivatives(vx + step*0.5*ax2, vy + step*0.5*ay2)
+                dx4,dy4,ax4,ay4 = get_derivatives(vx + step*ax3, vy + step*ay3)
+
+                new_x += (step/6.0) * (dx1 + dx2*2 + dx3*2 + dx4)
+                new_y += (step/6.0) * (dy1 + dy2*2 + dy3*2 + dy4)
+                vx += (step/6.0) * (ax1 + ax2*2 + ax3*2 + ax4)
+                vy += (step/6.0) * (ay1 + ay2*2 + ay3*2 + ay4)
+            new_t += step
             x.append(new_x)
             y.append(new_y)
             t.append(new_t)
+        x1, x2, y1, y2, t1, t2 = x[-1], x[-2], y[-1], y[-2], t[-1], t[-2]
+        fraction = y1 / (y1 - y2)
+        landing = x1 + fraction * (x2 - x1)
+        timing = t1 + fraction * (t2 - t1)
+        x[-1] = landing
+        y[-1] = 0.0
+        t[-1] = timing
     return x, y, t
 
-def calculate(speed,g,angle, height, option, in_option, angles,k):
+def calculate(speed,g,angle, height, option, in_option, angles,k,euler):
     space_every_x, space_every_y, space_every_t = {}, {}, {}
     
     if isinstance(g,float):
         if option == 1:
-            every_x, every_y, every_t = simulate(speed,angle,g,height,k)
+            every_x, every_y, every_t = simulate(speed,angle,g,height,k,euler,step=dt)
         else:
             every_x, every_y, every_t = {}, {} , {}
             for i in angle:
-                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k)
+                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k,euler,step=dt)
         return every_x,every_y,every_t, angle
 
     if isinstance(g,dict):
         if option == 1:
             for p,v in g.items():
-                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,k)
+                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,k,euler,step=dt)
         else:
             if in_option == 2:
                 for (p,v), angle in zip(g.items(), angles):
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k)
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k,euler,step=dt)
                     space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
             else:
                 for p,v in g.items():
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k)
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k,euler,step=dt)
                     space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
         return space_every_x, space_every_y, space_every_t, angle
 
@@ -820,17 +849,18 @@ def gravity_change():
 def main():
     g = gravity_change()
     k = drag(g)
+    euler = ask_euler()
     angle, height, option, in_option, angles = menu_option(g)
     speed = launch_speed()
     if isinstance(g, float):
-        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k)
+        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler)
         if isinstance(angle,float):
             print(f"The time of flight is: {every_t[-1]:.2f} seconds")
             print(f"Maximum height reached is {max(every_y):.2f} meters")
             print(f"Range is {max(every_x):.2f} meters")
         plot_one_world(every_x, every_y,every_t, angle, g)
     elif  isinstance(g, dict):
-        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k)
+        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler)
         plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t)
 
 if __name__ == '__main__':

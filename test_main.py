@@ -27,3 +27,7 @@ def test_drag():
     x,y,t = simulate(20,45,9.81,0,0.01)
     rannge_1 = x[-1]
     assert (rannge > rannge_1) == True
+
+def test_5():
+    x,y,t = simulate(20,45,9.81,0,0.01)
+    assert y[-1] == 0 and (x[-1] > x[-2])
