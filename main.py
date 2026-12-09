@@ -11,7 +11,7 @@ plt.style.use(["dark_background", "fast"])
 
 
 #variable
-gravity_planets = {   #gravity is meters per second squared
+gravities = {   #gravity is meters per second squared
     'mercury' : 3.70,
     'venus' : 8.87,
     'earth' : 9.81,
@@ -19,9 +19,7 @@ gravity_planets = {   #gravity is meters per second squared
     'jupiter' : 24.79, 
     'saturn' : 10.44,
     'uranus' : 8.69 ,
-    'neptune' : 11.15
-}
-gravity_moons = {
+    'neptune' : 11.15,
     'io' : 1.80,
     'moon' : 1.62,
     'ganymede' : 1.43,
@@ -32,9 +30,47 @@ gravity_moons = {
     'enceladus' : 0.11,
     'phobos' : 0.0057
 }
+air_densities = {
+    'mercury' : (5 * 10 **-15),
+    'venus' : 65,
+    'earth' : 1.225,
+    'mars' : 0.020,
+    'jupiter' : 0.16,
+    'saturn' : 0.19,
+    'uranus' : 0.42,
+    'neptune' : 0.45,
+    'io' : 10**-8,
+    'moon' : 10**-15,
+    'ganymede' : 10**-12,
+    'titan': 5.3,
+    'europa' : 10**-12,
+    'callisto' : 10 **-11,
+    'triton' : 10**-4,
+    'enceladus' :   10**-11,
+    'phobos' : 0
+}
+scale_heights = {
+    'mercury' : 0,
+    'venus' : 15.9,
+    'earth' : 8.5,
+    'mars' : 11.1,
+    'jupiter' : 27.0,
+    'saturn' : 59.5,
+    'uranus' : 27.7,
+    'neptune' :19.7,
+    'io' : 10,
+    'moon' : 0,
+    'ganymede' : 22,
+    'titan': 21,
+    'europa' : 21,
+    'callisto' : 23,
+    'triton' : 8,
+    'enceladus' : 0,
+    'phobos' : 0
+}
+gas_giants = ['jupiter','saturn','neptune','uranus']
 MAX_SPEED = 1000
 dt = 0.01
-air_density = 1.2 #kg/m³
 presets = {
     1 : {'name' : "Basketball", "mass" : 0.624, "diameter" : 0.239, "C_d" :0.50 },#NBA
     2 :  {'name' : "Football", "mass" :0.450 , "diameter" :0.22 , "C_d" : 0.25 },#IFAB
@@ -282,7 +318,7 @@ def drag_examples():
     C_d = ask_float("What is the drag coefficient: ",1.91, 0.009)
     return C_d
 
-def drag(g):
+def drag(g, air_density):
     option = ask_option("Drag (1) or no Drag (2): ",2,1)
     if option == 1:
         print("Select an object")
@@ -308,14 +344,24 @@ def drag(g):
             m = ask_float("Whats the mass of projectile (kg): ",1000,0)
             r = ask_float("Whats the radius of the projectile (m): ",1000,0)
         A = pi * (r**2)
-        k = (air_density * C_d * A)/ (2 * m)
         if isinstance(g,float):
-            v_t = math.sqrt(g/k)
-            print(f"Terminal velocity is {v_t:.2f}m/s")
+            k = (air_density * C_d * A)/ (2 * m)
+            if k == 0:
+                print("No terminal  velocity in phobos")
+            else:
+                v_t = math.sqrt(g/k)
+                print(f"Terminal velocity is {v_t:.2f}m/s")
         elif isinstance(g,dict):
+            k ={}
             for p,i in g.items():
-                v_t = math.sqrt(i/k)
-                print(f"{p} : Terminal velocity is {v_t:.2f}m/s")
+                air_density = air_densities[p]
+                ks = (air_density * C_d * A)/ (2 * m)
+                k[p] = ks
+                if ks ==0:
+                    print("No terminal  velocity in phobos")
+                else:
+                    v_t = math.sqrt(i/ks)
+                    print(f"{p} : Terminal velocity is {v_t:.2f}m/s")
     if option == 2:
         k = 0
     return k
@@ -328,17 +374,21 @@ def ask_euler():
         euler = False
     return euler
 
-def simulate(speed,angle,g,height, k, euler= False,step=dt):
+def simulate(speed,angle,g,height, k, H=0,euler= False,step=dt):
     x =[0.0]
     y = [height]
     t = [0.0]
     vx = speed * cos(math.radians(angle))
-    vy = speed * sin(math.radians(angle))
+    vy = speed * sin(math.radians(angle)) 
     new_x, new_y, new_t = 0, height, 0
-    def get_derivatives(current_vx,current_vy):
+    def get_derivatives(current_y,current_vx,current_vy):
+        if k == 0 or H ==0:
+            current_k = k
+        else:
+            current_k = k * math.exp(-max(0.0,current_y) / (H*1000))
         v = math.sqrt(current_vx**2 + current_vy**2)
-        ax = -k * v * current_vx
-        ay =  -k * v * current_vy - g
+        ax = -current_k * v * current_vx
+        ay =  -current_k * v * current_vy - g
         return current_vx, current_vy, ax,ay
     if k == 0 and euler==False:
         time_of_flight = (vy + math.sqrt(vy**2 + 2 *g * height)) / g
@@ -350,6 +400,7 @@ def simulate(speed,angle,g,height, k, euler= False,step=dt):
                 y.append(height + (vy*new_t) - (0.5 * g * new_t**2))
                 t.append(new_t)
 
+
             else:
                 break
         x.append(vx * time_of_flight)
@@ -358,16 +409,16 @@ def simulate(speed,angle,g,height, k, euler= False,step=dt):
     else:
         while y[-1] >= 0:
             if euler:
-                dx, dy, ax, ay = get_derivatives(vx, vy)
+                dx, dy, ax, ay = get_derivatives(new_y, vx, vy)
                 new_x += dx * step
                 new_y += dy * step
                 vx += ax *step
                 vy += ay * step
             else:
-                dx1, dy1, ax1, ay1 = get_derivatives(vx,vy)
-                dx2,dy2,ax2,ay2 = get_derivatives(vx + step*0.5*ax1, vy + step*0.5*ay1 )
-                dx3,dy3,ax3,ay3 = get_derivatives(vx + step*0.5*ax2, vy + step*0.5*ay2)
-                dx4,dy4,ax4,ay4 = get_derivatives(vx + step*ax3, vy + step*ay3)
+                dx1, dy1, ax1, ay1 = get_derivatives(new_y,vx,vy)
+                dx2,dy2,ax2,ay2 = get_derivatives(new_y + step*0.5*dy1,vx + step*0.5*ax1, vy + step*0.5*ay1)
+                dx3,dy3,ax3,ay3 = get_derivatives(new_y + step*0.5*dy2,vx + step*0.5*ax2, vy + step*0.5*ay2)
+                dx4,dy4,ax4,ay4 = get_derivatives(new_y + step*dy3,vx + step*ax3, vy + step*ay3)
 
                 new_x += (step/6.0) * (dx1 + dx2*2 + dx3*2 + dx4)
                 new_y += (step/6.0) * (dy1 + dy2*2 + dy3*2 + dy4)
@@ -386,34 +437,40 @@ def simulate(speed,angle,g,height, k, euler= False,step=dt):
         t[-1] = timing
     return x, y, t
 
-def calculate(speed,g,angle, height, option, in_option, angles,k,euler):
+def calculate(speed,g,angle, height, option, in_option, angles,k,euler, H):
     space_every_x, space_every_y, space_every_t = {}, {}, {}
     
     if isinstance(g,float):
         if option == 1:
-            every_x, every_y, every_t = simulate(speed,angle,g,height,k,euler,step=dt)
+            every_x, every_y, every_t = simulate(speed,angle,g,height,k,H,euler,step=dt)
         else:
             every_x, every_y, every_t = {}, {} , {}
             for i in angle:
-                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k,euler,step=dt)
+                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k,H,euler,step=dt)
         return every_x,every_y,every_t, angle
 
     if isinstance(g,dict):
         if option == 1:
             for p,v in g.items():
-                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,k,euler,step=dt)
+                h = H[p]
+                world_k = k[p] if isinstance(k, dict) else k
+                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,world_k,h,euler,step=dt)
         else:
             if in_option == 2:
                 for (p,v), angle in zip(g.items(), angles):
+                    h = H[p]
+                    world_k = k[p] if isinstance(k, dict) else k
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k,euler,step=dt)
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,h,euler,step=dt)
                     space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
             else:
                 for p,v in g.items():
+                    h = H[p]
+                    world_k = k[p] if isinstance(k, dict) else k
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,k,euler,step=dt)
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,h,euler,step=dt)
                     space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
         return space_every_x, space_every_y, space_every_t, angle
 
@@ -721,146 +778,82 @@ def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
                     print("This graph only works for more than one angle")
                     return
 
-def gravity_change():
-    option = ask_option("Compare planets (1) or compare moons (2) or compare moons and planets (3): ",3,1)
+def worlds():
+    option = ask_option("One world (1) or multiple (2): ",2,1)
 
     if option == 1:
-        in_option = ask_option('One planet (1) or multiple planets (2): ',2,1)
-
-        if in_option == 1:
-            print("These are the planets")
-            for k, v in gravity_planets.items():
-                print(f"Planet {k} = {v}m/s²")
-            while True:
-                planet = input("Choose your planet: ").strip().lower()
-                if planet.isalpha() == False:
-                    print("Please type a proper word.")
-                    continue
-                if planet not in gravity_planets:
-                    print("Please choose a planet")
-                    continue
-                if planet in gravity_planets:
-                    break
-            print(f"You have chosen planet {planet}")
-            g = gravity_planets[planet]
-            return g
-
-        if in_option == 2:
-            g ={}
-            print("These are the planets")
-            for k, v in gravity_planets.items():
-                print(f"Planet {k} = {v}m/s²")
-            while True:
-                try:
-                    planet = str(input("Please enter the planet you wish to add or type 'cancel' to cancel: ")).strip().lower()
-                    if planet == 'cancel' and len(g) >= 2:
-                        break
-                    elif planet == 'cancel' and len(g) < 2:
-                        print("Please enter 2 or more planets to cancel")
-                        continue
-                    if planet not in gravity_planets:
-                        print("There is no such planet in the files. Please use the provided planets")
-                        continue
-                    g_planet = gravity_planets[planet]
-                    g[planet] = g_planet
-                except ValueError:
-                    print("Please type a planet")
-                    continue
-            print("These are your planets")
-            for k,v in g.items():
-                print(f"{k} = {v}m/s²")
-            return g
-
-    if option == 2:
-        in_option = ask_option("One moon (1) or multiple moons (2):",2,1)
-
-        if in_option == 1:
-            print("These are the moons")
-            for k, v in gravity_moons.items():
-                print(f"Moon {k} = {v}m/s²")
-            while True:
-                moon = input("Choose your moon: ").strip().lower()
-                if moon.isalpha() == False:
-                    print("Please type a proper word")
-                    continue
-                if moon not in gravity_moons:
-                    print("Please choose a moon")
-                    continue
-                if moon in gravity_moons:
-                    break
-            print(f"You have chosen moon {moon}")
-            g = gravity_moons[moon]
-            return g
-
-        if in_option == 2:
-            g = {}
-            print("These are the moons")
-            for k, v in gravity_moons.items():
-                print(f"Moon {k} = {v}m/s²")
-            while True:
-                try:
-                    moon = str(input("Please enter the moon you wish to add or type 'cancel' to cancel: ")).strip().lower()
-                    if moon == 'cancel' and len(g) >= 2:
-                        break
-                    elif moon == 'cancel' and len(g) < 2:
-                        print("Please enter 2 or more moons to cancel")
-                        continue
-                    if moon not in gravity_moons:
-                        print("There is no such moon in the files. Please use the provided moons")
-                        continue
-                    g_moon = gravity_moons[moon]
-                    g[moon] = g_moon
-                except ValueError:
-                    print("Please type a moon")
-                    continue
-            print("These are the moons you have chosen")
-            for k,v in g.items():
-                print(f"{k} = {v}m/s²")
-            return g
-
-    if option == 3:
-        g = {}
-        print("These are the planets")
-        for k,v in gravity_planets.items():
-            print(f"Planet {k} = {v}m/s²")
-        print("\nThese are the moons")
-        for k,v in gravity_moons.items():
-            print(f"Moon {k} = {v}m/s²")
-        while True:
-            moonplanet = input("Please enter your moon or planet or type 'cancel' to cancel: ").strip().lower()
-            if moonplanet == 'cancel' and len(g) >= 2:
-                break
-            elif moonplanet == 'cancel' and len(g) <2:
-                print("Need at least a total of 2 (moon or planet) to cancel ")
-                continue
-            if moonplanet not in gravity_moons and moonplanet not in gravity_planets:
-                print("Please use a moon or planet from the given list")
-            if moonplanet in gravity_planets:
-                g_planet = gravity_planets[moonplanet]
-                g[moonplanet] = g_planet
-            if moonplanet in gravity_moons:
-                g_moon = gravity_moons[moonplanet]
-                g[moonplanet] = g_moon
-        print("\nThese are your planets and moons chosen")
-        for k,v in g.items():
+        print("These are the worlds")
+        for k, v in gravities.items():
             print(f"{k} = {v}m/s²")
-        return g
+        while True:
+            world = input("Choose your world: ").strip().lower()
+            if world.isalpha() == False:
+                print("Please type a proper word.")
+                continue
+            if world not in gravities:
+                print("Please choose a world")
+                continue
+            if world in gravities:
+                break
+        if world in gas_giants:
+            print(f"You have chosen {world} which is a gas giant and hence no solid ground surface. An imaginary surface will be used and it has 1 bar pressure level")
+        else:
+            print(f"You have chosen {world}")
+        g = gravities[world]
+        air_density = air_densities[world]
+        H = scale_heights[world]
+        return g , air_density, H
+    if option == 2:
+        g ={}
+        air_density = {}
+        H = {}
+        print("These are the worlds")
+        for k, v in gravities.items():
+            print(f"Planet {k} = {v}m/s²")
+        while True:
+            try:
+                world = str(input("Please enter the world you wish to add or type 'cancel' to cancel: ")).strip().lower()
+                if world == 'cancel' and len(g) >= 2:
+                    break
+                elif world == 'cancel' and len(g) < 2:
+                    print("Please enter 2 or more worlds to cancel")
+                    continue
+                if world not in gravities:
+                    print("There is no such planet in the files. Please use the provided worlds")
+                    continue
+                g_world = gravities[world]
+                g[world] = g_world
+                air_density_world = air_densities[world]
+                air_density[world] = air_density_world
+                H_world = scale_heights[world]
+                H[world] = H_world
+            except ValueError:
+                print("Please type a world")
+                continue
+        print("These are your worlds")
+        for p,v in g.items():
+            value = air_densities[p]
+            if p in gas_giants:
+                print(f"{p} : Gravity = {v}m/s², air density = {value}kg/m³. Since it is also a gas giant and has no surface, simulation will use an imaginary surface with a 1 bar pressure level")
+            else:
+                print(f"{p} : Gravity = {v}m/s², air density = {value}kg/m³")
+        return g, air_density, H 
 
 def main():
-    g = gravity_change()
-    k = drag(g)
+    g, air_density, H= worlds()
+    k = drag(g, air_density)
     euler = ask_euler()
     angle, height, option, in_option, angles = menu_option(g)
     speed = launch_speed()
     if isinstance(g, float):
-        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler)
+        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H)
         if isinstance(angle,float):
             print(f"The time of flight is: {every_t[-1]:.2f} seconds")
             print(f"Maximum height reached is {max(every_y):.2f} meters")
             print(f"Range is {max(every_x):.2f} meters")
         plot_one_world(every_x, every_y,every_t, angle, g)
     elif  isinstance(g, dict):
-        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler)
+        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H)
         plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t)
 
 if __name__ == '__main__':
