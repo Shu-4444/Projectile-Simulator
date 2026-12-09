@@ -101,12 +101,12 @@
 
 ## 9 Dec 2026
  - Stage 11 done
-  ~ 2 Hours
+  ~ 2 Hours 15 min
  - Learned multiple methods, like how to use scale height to calculate drag 
  - Added air densities and scale heights for the other planets and moon and making my simulation more accurate
  - Since drag depends on air density dense places like titan have more drag while phobos has negligible drag resistance
  - Air thins and becomes less dense with height which is what the formula k = k_0 * e^ -h*H where H is the scale height and h is the current height
  - Multiple bugs fixed and managed to get the different k,g, and H in order
  - Some problems include escape velocity. In places like phobos due to weak gravity and low drag escape velocity is like 11m/s and when comparing the moon and earth with high speeds makes it unable to read earth plot due to the moons arc being so much greater
- 
+ - Users can now enter wind speed like tailwind or headwind and what will affect drag and range, tailwind makes range longer will headwind makes range shorter
 
