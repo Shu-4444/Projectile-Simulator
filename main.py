@@ -250,7 +250,7 @@ def menu_option(g):
                 angles = []
         return angle, height, option, in_option, angles
 
-def drag_examples():
+def drag_examples():    
     drag_coefficients = [ #From online sources an ai
         # --- Basic 3D Shapes (Subcritical/Standard Reynolds Numbers) ---
         {"name": "Streamlined body (teardrop)", "category": "Basic 3D Shapes", "cd": 0.04},
@@ -846,7 +846,7 @@ def worlds():
 def main():
     g, air_density, H= worlds()
     k = drag(g, air_density)
-    if k != 0:
+    if k != 0 and (not isinstance(k,dict) or any(v != 0 for v in k.values())):
         wind_speed = ask_wind()
     else:
         wind_speed = 0

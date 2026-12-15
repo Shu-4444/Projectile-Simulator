@@ -110,3 +110,10 @@
  - Some problems include escape velocity. In places like phobos due to weak gravity and low drag escape velocity is like 11m/s and when comparing the moon and earth with high speeds makes it unable to read earth plot due to the moons arc being so much greater
  - Users can now enter wind speed like tailwind or headwind and what will affect drag and range, tailwind makes range longer will headwind makes range shorter
 
+## 15 Dec 2026
+ - Stage 12 done
+ ~ 20 Min
+ - Now wind speed can be added and this will affect range. 
+ - Fixed a bug so the dictionary k has no 0 values to ask for wind speed
+  
+
