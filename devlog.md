@@ -111,9 +111,10 @@
  - Users can now enter wind speed like tailwind or headwind and what will affect drag and range, tailwind makes range longer will headwind makes range shorter
 
 ## 15 Dec 2026
- - Stage 12 done
- ~ 20 Min
+ - Stage 12 done and partially done stage 13
+ ~ 1 Hours
  - Now wind speed can be added and this will affect range. 
  - Fixed a bug so the dictionary k has no 0 values to ask for wind speed
-  
+ - Now added radius which is useful to calculate gravity at different altitudes which is used for drag calculations
+ - There are still some bugs to fix
 

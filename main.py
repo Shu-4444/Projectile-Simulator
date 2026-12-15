@@ -30,6 +30,25 @@ gravities = {   #gravity is meters per second squared
     'enceladus' : 0.11,
     'phobos' : 0.0057
 }
+radius = {
+    'mercury' :2439700.0,
+    'venus' : 6051800.0,
+    'earth' : 6371000.0,
+    'mars' : 3389500.0,
+    'jupiter' : 69911000.0, 
+    'saturn' : 58232000.0,
+    'uranus' :  25362000.0,
+    'neptune' : 24622000.0,
+    'io' : 1821600.0,
+    'moon' : 1737400.0,
+    'ganymede': 2634100.0,
+    'titan' : 2574700.0,
+    'europa' :1560800.0,
+    'callisto' : 2410300.0,
+    'triton' : 1353400.0,
+    'enceladus' : 252100.0,
+    'phobos' : 11267.0
+}
 air_densities = {
     'mercury' : (5 * 10 **-15),
     'venus' : 65,
@@ -378,7 +397,7 @@ def ask_euler():
         euler = False
     return euler
 
-def simulate(speed,angle,g,height, k, H=0,euler= False,step=dt,wind_speed=0):
+def simulate(speed,angle,g,height, k, R , H=0,euler= False,step=dt,wind_speed=0):
     x =[0.0]
     y = [height]
     t = [0.0]
@@ -390,9 +409,10 @@ def simulate(speed,angle,g,height, k, H=0,euler= False,step=dt,wind_speed=0):
             current_k = k
         else:
             current_k = k * math.exp(-max(0.0,current_y) / (H*1000))
+        G =  g * (R/(y[-1]+R))**2
         v = math.sqrt((current_vx-wind_speed)**2 + current_vy**2)
         ax = -current_k * v * (current_vx-wind_speed)
-        ay =  -current_k * v * current_vy - g
+        ay =  -current_k * v * current_vy - G
         return current_vx, current_vy, ax,ay
     if k == 0 and euler==False:
         time_of_flight = (vy + math.sqrt(vy**2 + 2 *g * height)) / g
@@ -441,40 +461,44 @@ def simulate(speed,angle,g,height, k, H=0,euler= False,step=dt,wind_speed=0):
         t[-1] = timing
     return x, y, t
 
-def calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed):
+def calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed,R):
     space_every_x, space_every_y, space_every_t = {}, {}, {}
     
     if isinstance(g,float):
         if option == 1:
-            every_x, every_y, every_t = simulate(speed,angle,g,height,k,H,euler,step=dt,wind_speed=wind_speed)
+            every_x, every_y, every_t = simulate(speed,angle,g,height,k,R,H,euler,step=dt,wind_speed=wind_speed)
         else:
             every_x, every_y, every_t = {}, {} , {}
             for i in angle:
-                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k,H,euler,step=dt,wind_speed=wind_speed)
+                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k,R,H,euler,step=dt,wind_speed=wind_speed)
+                
         return every_x,every_y,every_t, angle
 
     if isinstance(g,dict):
         if option == 1:
             for p,v in g.items():
                 h = H[p]
+                r = R[p]
                 world_k = k[p] if isinstance(k, dict) else k
-                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,world_k,h,euler,step=dt,wind_speed=wind_speed)
+                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,world_k,r,h,euler,step=dt,wind_speed=wind_speed)
         else:
             if in_option == 2:
                 for (p,v), angle in zip(g.items(), angles):
                     h = H[p]
+                    r = R[p]
                     world_k = k[p] if isinstance(k, dict) else k
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,h,euler,step=dt,wind_speed=wind_speed)
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,r,h,euler,step=dt,wind_speed=wind_speed)
                     space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
             else:
                 for p,v in g.items():
                     h = H[p]
+                    r = R[p]
                     world_k = k[p] if isinstance(k, dict) else k
                     every_x, every_y, every_t ={},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,h,euler,step=dt,wind_speed=wind_speed)
+                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,r,h,euler,step=dt,wind_speed=wind_speed)
                     space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
         return space_every_x, space_every_y, space_every_t, angle
 
@@ -806,11 +830,10 @@ def worlds():
         g = gravities[world]
         air_density = air_densities[world]
         H = scale_heights[world]
-        return g , air_density, H
+        R = radius[world]
+        return g , air_density, H, R
     if option == 2:
-        g ={}
-        air_density = {}
-        H = {}
+        g, air_density, H, R = {},{},{},{} 
         print("These are the worlds")
         for k, v in gravities.items():
             print(f"Planet {k} = {v}m/s²")
@@ -831,20 +854,24 @@ def worlds():
                 air_density[world] = air_density_world
                 H_world = scale_heights[world]
                 H[world] = H_world
+                R_world = radius[world]
+                R[world] = R_world
+
             except ValueError:
                 print("Please type a world")
                 continue
         print("These are your worlds")
         for p,v in g.items():
             value = air_densities[p]
+            r = R[p]
             if p in gas_giants:
-                print(f"{p} : Gravity = {v}m/s², air density = {value}kg/m³. Since it is also a gas giant and has no surface, simulation will use an imaginary surface with a 1 bar pressure level")
+                print(f"{p} : Gravity = {v}m/s², air density = {value}kg/m³ , radius = {r}m. Since it is also a gas giant and has no surface, simulation will use an imaginary surface with a 1 bar pressure level")
             else:
-                print(f"{p} : Gravity = {v}m/s², air density = {value}kg/m³")
-        return g, air_density, H 
+                print(f"{p} : Gravity = {v}m/s², air density = {value}kg/m³, radius = {r}m")
+        return g, air_density, H, R 
 
 def main():
-    g, air_density, H= worlds()
+    g, air_density, H, R = worlds()
     k = drag(g, air_density)
     if k != 0 and (not isinstance(k,dict) or any(v != 0 for v in k.values())):
         wind_speed = ask_wind()
@@ -854,14 +881,14 @@ def main():
     angle, height, option, in_option, angles = menu_option(g)
     speed = launch_speed()
     if isinstance(g, float):
-        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed)
+        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed, R)
         if isinstance(angle,float):
             print(f"The time of flight is: {every_t[-1]:.2f} seconds")
             print(f"Maximum height reached is {max(every_y):.2f} meters")
             print(f"Range is {max(every_x):.2f} meters")
         plot_one_world(every_x, every_y,every_t, angle, g)
     elif  isinstance(g, dict):
-        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed)
+        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed, R)
         plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t)
 
 if __name__ == '__main__':
