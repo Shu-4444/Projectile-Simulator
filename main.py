@@ -97,14 +97,28 @@ presets = {
     4 : {'name' : "Golf Ball", "mass" : 0.04593 , "diameter" : 0.04267, "C_d" : 0.35},
     5: {'name' : "Shot Put", "mass" :7.26 , "diameter" : 0.130, "C_d" : 0.40 }
 }
+MAX_TIME = 10000
 # defs
-def launch_speed():
+def launch_speed(V_e):
     while True:
         try:
+            sus_world = []
             speed = float(input("What is the launch speed (meters per second): "))
             if speed <= 0 or speed > MAX_SPEED:
                 print("Please enter a proper speed (above 0 and up to 1000)")
                 continue
+            if isinstance(V_e,dict):
+                for p,v in V_e.items():
+                    if speed >= v:
+                        sus_world.append(p)
+            if speed >= (min(V_e.values()) if isinstance(V_e,dict) else V_e):
+                if sus_world:
+                    print(f"These worlds have a escape velocity lower than your speed. {sus_world}")
+                option = ask_option("Launch speed more than escape speed. Keep (1) or Change(2): ",2,1)
+                if option == 1:
+                    return speed
+                if option == 2:
+                    continue
             return speed
         except ValueError:
             print("Please enter a numerical value")
@@ -341,7 +355,7 @@ def drag_examples():
     C_d = ask_float("What is the drag coefficient: ",1.91, 0.009)
     return C_d
 
-def drag(g, air_density):
+def drag(g, air_density, R, height):
     option = ask_option("Drag (1) or no Drag (2): ",2,1)
     if option == 1:
         print("Select an object")
@@ -367,27 +381,65 @@ def drag(g, air_density):
             m = ask_float("Whats the mass of projectile (kg): ",1000,0)
             r = ask_float("Whats the radius of the projectile (m): ",1000,0)
         A = pi * (r**2)
-        if isinstance(g,float):
+        if isinstance(g,float): ## One world
             k = (air_density * C_d * A)/ (2 * m)
             if k == 0:
                 print("No terminal  velocity in phobos")
             else:
                 v_t = math.sqrt(g/k)
                 print(f"Terminal velocity is {v_t:.2f}m/s")
-        elif isinstance(g,dict):
+            if R == 0:
+                print("Unable to calculate escape velocity.")
+                V_e = 'nil'
+            else:
+                escape_v = math.sqrt(2* g * R**2/(height + R))
+                print(f"Escape velocity is {escape_v:.2f}m/s")
+                V_e = escape_v
+        elif isinstance(g,dict): ## Multi world
             k ={}
+            V_e = {}
             for p,i in g.items():
                 air_density = air_densities[p]
                 ks = (air_density * C_d * A)/ (2 * m)
                 k[p] = ks
+                Rs = R[p]
                 if ks ==0:
                     print("No terminal  velocity in phobos")
                 else:
                     v_t = math.sqrt(i/ks)
                     print(f"{p} : Terminal velocity is {v_t:.2f}m/s")
+                r = height + R[p]
+                if R[p] == 0:
+                    print("Unable to calculate escape velocity")
+                    escape_v = 'nil'
+                else:
+                    escape_v = math.sqrt((2 * i * Rs**2)/r)
+                    print(f"{p} : Escape velocity is {escape_v:.2f}m/s")
+                V_e[p] = escape_v
     if option == 2:
         k = 0
-    return k
+        if isinstance(g,float):
+            if R == 0:
+                print("Unable to calculate escape velocity.")
+                V_e = 'nil'
+            else:
+                escape_v = math.sqrt(2* g * R**2 /(height+ R))
+                print(f"Escape velocity is {escape_v:.2f}m/s")
+                V_e = escape_v
+        elif isinstance(g,dict):
+            V_e = {}
+            for p, i in g.items():
+                r = height + R[p]
+                Rs = R[p]
+                if R[p] == 0:
+                    print("Unable to calculate escape velocity")
+                    escape_v = 'nil'
+                else:
+                    escape_v = math.sqrt((2 * i * Rs**2)/ r)
+                    print(f"{p} : Escape velocity is {escape_v:.2f}m/s")
+                V_e[p] = escape_v
+            
+    return k, V_e
 
 def ask_euler():
     option = ask_option("Euler (less accurate but faster) (1) or RK4 (more accurate but slower only if there is drag present) (2): ",2,1)
@@ -397,10 +449,12 @@ def ask_euler():
         euler = False
     return euler
 
-def simulate(speed,angle,g,height, k, R , H=0,euler= False,step=dt,wind_speed=0):
+def simulate(speed,angle,g,height, k,H=0,euler= False,step=dt,wind_speed=0, R = 0, V_e = 0):
     x =[0.0]
     y = [height]
     t = [0.0]
+    count = 0
+    status = 'landed'
     vx = speed * cos(math.radians(angle))
     vy = speed * sin(math.radians(angle)) 
     new_x, new_y, new_t = 0, height, 0
@@ -409,12 +463,16 @@ def simulate(speed,angle,g,height, k, R , H=0,euler= False,step=dt,wind_speed=0)
             current_k = k
         else:
             current_k = k * math.exp(-max(0.0,current_y) / (H*1000))
-        G =  g * (R/(y[-1]+R))**2
-        v = math.sqrt((current_vx-wind_speed)**2 + current_vy**2)
+        if R != 0 :
+            G =  g * (R/(current_y+R))**2
+            escape_v = math.sqrt(2* G * R**2 /(current_y+ R))
+        else:
+            G = g
+        velocity = math.sqrt((current_vx-wind_speed)**2 + current_vy**2)
         ax = -current_k * v * (current_vx-wind_speed)
         ay =  -current_k * v * current_vy - G
-        return current_vx, current_vy, ax,ay
-    if k == 0 and euler==False:
+        return current_vx, current_vy, ax,ay, velocity, escape_v
+    if k == 0 and euler==False and R == 0:
         time_of_flight = (vy + math.sqrt(vy**2 + 2 *g * height)) / g
         new_t = 0
         while True:
@@ -433,46 +491,59 @@ def simulate(speed,angle,g,height, k, R , H=0,euler= False,step=dt,wind_speed=0)
     else:
         while y[-1] >= 0:
             if euler:
-                dx, dy, ax, ay = get_derivatives(new_y, vx, vy)
+                dx, dy, ax, ay, v, ve = get_derivatives(new_y, vx, vy)
                 new_x += dx * step
                 new_y += dy * step
                 vx += ax *step
                 vy += ay * step
             else:
-                dx1, dy1, ax1, ay1 = get_derivatives(new_y,vx,vy)
-                dx2,dy2,ax2,ay2 = get_derivatives(new_y + step*0.5*dy1,vx + step*0.5*ax1, vy + step*0.5*ay1)
-                dx3,dy3,ax3,ay3 = get_derivatives(new_y + step*0.5*dy2,vx + step*0.5*ax2, vy + step*0.5*ay2)
-                dx4,dy4,ax4,ay4 = get_derivatives(new_y + step*dy3,vx + step*ax3, vy + step*ay3)
+                dx1, dy1, ax1, ay1,v1, ve1 = get_derivatives(new_y,vx,vy)
+                dx2,dy2,ax2,ay2,v2, ve2 = get_derivatives(new_y + step*0.5*dy1,vx + step*0.5*ax1, vy + step*0.5*ay1)
+                dx3,dy3,ax3,ay3,v3, ve3 = get_derivatives(new_y + step*0.5*dy2,vx + step*0.5*ax2, vy + step*0.5*ay2)
+                dx4,dy4,ax4,ay4,v4, ve4 = get_derivatives(new_y + step*dy3,vx + step*ax3, vy + step*ay3)
 
                 new_x += (step/6.0) * (dx1 + dx2*2 + dx3*2 + dx4)
                 new_y += (step/6.0) * (dy1 + dy2*2 + dy3*2 + dy4)
                 vx += (step/6.0) * (ax1 + ax2*2 + ax3*2 + ax4)
                 vy += (step/6.0) * (ay1 + ay2*2 + ay3*2 + ay4)
+                v = (step/6.0) * (v1 + v2*2 + v3*2 + v4)
+                ve = (step/6.0) * (ve1 + ve2*2 + ve3*2 + ve4)
             new_t += step
             x.append(new_x)
             y.append(new_y)
             t.append(new_t)
-        x1, x2, y1, y2, t1, t2 = x[-1], x[-2], y[-1], y[-2], t[-1], t[-2]
-        fraction = y1 / (y1 - y2)
-        landing = x1 + fraction * (x2 - x1)
-        timing = t1 + fraction * (t2 - t1)
-        x[-1] = landing
-        y[-1] = 0.0
-        t[-1] = timing
-    return x, y, t
+            if v > ve:
+                count += 1
+            if count>= 100:
+                status = 'escaped'
+            if status == 'escaped':
+                break
+            if new_t > MAX_TIME:
+                print("Simulation has stopped counting after 10000s")
+                status = 'timeout'
+                break
+        if y[-1] <= 0:
+            x1, x2, y1, y2, t1, t2 = x[-1], x[-2], y[-1], y[-2], t[-1], t[-2]
+            fraction = y1 / (y1 - y2)
+            landing = x1 + fraction * (x2 - x1)
+            timing = t1 + fraction * (t2 - t1)
+            x[-1] = landing
+            y[-1] = 0.0
+            t[-1] = timing
+    return x, y, t, status
 
-def calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed,R):
-    space_every_x, space_every_y, space_every_t = {}, {}, {}
+def calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed,R, V_e):
+    space_every_x, space_every_y, space_every_t, space_every_status = {}, {}, {}, {}
     
     if isinstance(g,float):
         if option == 1:
-            every_x, every_y, every_t = simulate(speed,angle,g,height,k,R,H,euler,step=dt,wind_speed=wind_speed)
+            every_x, every_y, every_t, every_status = simulate(speed,angle,g,height,k,H,euler,step=dt,wind_speed=wind_speed,R=R, V_e=V_e)
         else:
-            every_x, every_y, every_t = {}, {} , {}
+            every_x, every_y, every_t, every_status = {}, {} , {}, {}
             for i in angle:
-                every_x[i], every_y[i], every_t[i] = simulate(speed,i,g,height,k,R,H,euler,step=dt,wind_speed=wind_speed)
+                every_x[i], every_y[i], every_t[i], every_status[i] = simulate(speed,i,g,height,k,H,euler,step=dt,wind_speed=wind_speed,R=R, V_e=V_e)
                 
-        return every_x,every_y,every_t, angle
+        return every_x,every_y,every_t, every_status,angle
 
     if isinstance(g,dict):
         if option == 1:
@@ -480,27 +551,27 @@ def calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_
                 h = H[p]
                 r = R[p]
                 world_k = k[p] if isinstance(k, dict) else k
-                space_every_x[p], space_every_y[p], space_every_t[p] = simulate(speed,angle,v,height,world_k,r,h,euler,step=dt,wind_speed=wind_speed)
+                space_every_x[p], space_every_y[p], space_every_t[p], space_every_status[p] = simulate(speed,angle,v,height,world_k,h,euler,step=dt,wind_speed=wind_speed,R=r)
         else:
             if in_option == 2:
                 for (p,v), angle in zip(g.items(), angles):
                     h = H[p]
                     r = R[p]
                     world_k = k[p] if isinstance(k, dict) else k
-                    every_x, every_y, every_t ={},{},{}
+                    every_x, every_y, every_t, every_status ={},{},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,r,h,euler,step=dt,wind_speed=wind_speed)
-                    space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
+                        every_x[i], every_y[i], every_t[i],every_status[i]= simulate(speed,i,v,height,world_k,h,euler,step=dt,wind_speed=wind_speed,R=r)
+                    space_every_x[p], space_every_y[p], space_every_t[p],space_every_status[p] = every_x, every_y, every_t,every_status
             else:
                 for p,v in g.items():
                     h = H[p]
                     r = R[p]
                     world_k = k[p] if isinstance(k, dict) else k
-                    every_x, every_y, every_t ={},{},{}
+                    every_x, every_y, every_t,every_status ={},{},{},{}
                     for i in angle:
-                        every_x[i], every_y[i], every_t[i]= simulate(speed,i,v,height,world_k,r,h,euler,step=dt,wind_speed=wind_speed)
-                    space_every_x[p], space_every_y[p], space_every_t[p] = every_x, every_y, every_t
-        return space_every_x, space_every_y, space_every_t, angle
+                        every_x[i], every_y[i], every_t[i],every_status[i]= simulate(speed,i,v,height,world_k,h,euler,step=dt,wind_speed=wind_speed,R=r)
+                    space_every_x[p], space_every_y[p], space_every_t[p],space_every_status[p] = every_x, every_y, every_t, every_status
+        return space_every_x, space_every_y, space_every_t,space_every_status, angle
 
 def graphing_height(graph,p):
     graph.grid(True, linestyle = '-', alpha = 0.6, )
@@ -535,7 +606,7 @@ def save_file(Main_Folder,File_folder,file_name):
     file_path = output_dir / str(file_name)
     plt.savefig(file_path) 
 
-def plot_one_world(every_x, every_y,every_t, angle, g):
+def plot_one_world(every_x, every_y,every_t, angle, g, every_status):
     option = ask_option("Height over distance (1), Range over angle(2): ",2,1)
 
     if isinstance(g, float):
@@ -545,28 +616,45 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                 return
 
             if isinstance(angle, list) and len(angle) > 10:
-                fig, graph = plt.subplots()
-                overall_max_x = 0
-                overall_max_y = 0
-                overall_max_t = 0
-                for a, x_values in every_x.items():
-                    y_values = every_y.get(a)
-                    t_values = every_t.get(a)
-                    if y_values is not None:
-                        graph.plot(x_values, y_values , linewidth = 1,)
-                    overall_max_x = max(overall_max_x,max(x_values))
-                    overall_max_y = max(overall_max_y,max(y_values))
-                    overall_max_t = max(overall_max_t, max(t_values))
-                max_time_angle = max(every_t, key = lambda a: every_t[a][-1])
-                max_x_angle = max(every_x, key = lambda a: max(every_x[a]))
-                max_y_angle = max(every_y, key=lambda a:max(every_y[a]))
-                print(f"The line of angle {max_time_angle}° has the longest travel time of {overall_max_t:.2f}s")
-                print(f"The line of angle {max_x_angle}° has the furthest range of {overall_max_x:.2f}m")
-                print(f"The line of angle {max_y_angle}° has the highest peak point of {overall_max_y:.2f}m")
-                p = ''
-                graphing_height(graph,p)
-                save_file('ALL_PROJECTILE_PATHS','projectile_paths_big','projectile_paths_big.png')
-                plt.show()
+                if ('escaped' or 'timeout') in every_status.values():
+                    fig, graph = plt.subplots()
+                    overall_max_x = 0
+                    overall_max_y = 0
+                    overall_max_t = 0
+                    for i,(a, x_values) in enumerate(every_x.items()):
+                        y_values = every_y.get(a)
+                        t_values = every_t.get(a)
+                        if y_values is not None:
+                            graph.plot(x_values, y_values , linewidth = 1,)
+                    print("The object has escaped the world")
+                    p = ''
+                    graphing_height(graph,p)
+                    save_file('ALL_PROJECTILE_PATHS','projectile_paths_big','projectile_paths_big.png')
+                    plt.show()
+                else:
+                    fig, graph = plt.subplots()
+                    overall_max_x = 0
+                    overall_max_y = 0
+                    overall_max_t = 0
+                    for a, x_values in every_x.items():
+                        y_values = every_y.get(a)
+                        t_values = every_t.get(a)
+                        if y_values is not None:
+                            graph.plot(x_values, y_values , linewidth = 1,)
+                        overall_max_x = max(overall_max_x,max(x_values))
+                        overall_max_y = max(overall_max_y,max(y_values))
+                        overall_max_t = max(overall_max_t, max(t_values))
+                    max_time_angle = max(every_t, key = lambda a: every_t[a][-1])
+                    max_x_angle = max(every_x, key = lambda a: max(every_x[a]))
+                    max_y_angle = max(every_y, key=lambda a:max(every_y[a]))
+                    print(f"The line of angle {max_time_angle}° has the longest travel time of {overall_max_t:.2f}s")
+                    print(f"The line of angle {max_x_angle}° has the furthest range of {overall_max_x:.2f}m")
+                    print(f"The line of angle {max_y_angle}° has the highest peak point of {overall_max_y:.2f}m")
+                    p = ''
+                    graphing_height(graph,p)
+                    save_file('ALL_PROJECTILE_PATHS','projectile_paths_big','projectile_paths_big.png')
+                    plt.show()
+
 
             elif isinstance(angle, list):
                 fig, graph = plt.subplots()
@@ -644,7 +732,7 @@ def plot_one_world(every_x, every_y,every_t, angle, g):
                 print("This graph only works for more than one angle")
                 return
 
-def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t):
+def plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t,space_every_status):
     option = ask_option("Height over distance (1) and range over angle(2) : ",2,1)
 
     if isinstance(g, dict):
@@ -872,24 +960,27 @@ def worlds():
 
 def main():
     g, air_density, H, R = worlds()
-    k = drag(g, air_density)
+    angle, height, option, in_option, angles = menu_option(g)
+    k, V_e = drag(g, air_density, R, height)
+    speed = launch_speed(V_e)
     if k != 0 and (not isinstance(k,dict) or any(v != 0 for v in k.values())):
         wind_speed = ask_wind()
     else:
         wind_speed = 0
     euler = ask_euler()
-    angle, height, option, in_option, angles = menu_option(g)
-    speed = launch_speed()
     if isinstance(g, float):
-        every_x, every_y, every_t, angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed, R)
+        every_x, every_y, every_t, every_status,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed, R, V_e)
         if isinstance(angle,float):
             print(f"The time of flight is: {every_t[-1]:.2f} seconds")
             print(f"Maximum height reached is {max(every_y):.2f} meters")
-            print(f"Range is {max(every_x):.2f} meters")
-        plot_one_world(every_x, every_y,every_t, angle, g)
+            if every_status == 'escaped' or every_status == 'timeout':
+                print("NO range object has escaped the world")
+            else:
+                print(f"Range is {max(every_x):.2f} meters")
+        plot_one_world(every_x, every_y,every_t, angle, g, every_status)
     elif  isinstance(g, dict):
-        space_every_x,space_every_y,space_every_t,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed, R)
-        plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t)
+        space_every_x,space_every_y,space_every_t,space_every_status,angle = calculate(speed,g,angle, height, option, in_option, angles,k,euler, H, wind_speed, R, V_e)
+        plot_multi_world(angle, g, space_every_x, space_every_y, space_every_t, space_every_status)
 
 if __name__ == '__main__':
     main()
